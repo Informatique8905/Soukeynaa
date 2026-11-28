@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
@@ -65,6 +65,8 @@ export async function enregistrerParametres(formData: FormData) {
       rapportEmailActif: data.rapportEmailActif,
     },
   });
+  // Invalide le cache getSettings() — les pages lisent la valeur fraîche
+  updateTag("settings");
   revalidatePath("/admin/parametres");
   revalidatePath("/");
 }

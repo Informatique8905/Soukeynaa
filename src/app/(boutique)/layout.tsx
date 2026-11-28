@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { ChevronDown, ShoppingCart } from "lucide-react";
 import { auth } from "@/auth";
-import { getPrisma } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
 import { getCart } from "@/lib/cart";
 import { NavBas } from "@/components/boutique/NavBas";
 import { Splash } from "@/components/boutique/Splash";
@@ -47,7 +47,7 @@ export default async function BoutiqueLayout({
   const [session, cart, settings] = await Promise.all([
     auth(),
     getCart(),
-    getPrisma().settings.findUnique({ where: { cle: "boutique" } }),
+    getSettings(),
   ]);
   // Badge : simple somme des quantités, sans enrichir chaque ligne
   const panierCount =

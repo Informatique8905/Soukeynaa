@@ -2,7 +2,7 @@ import Link from "next/link";
 import { HeroPromo } from "@/components/boutique/HeroPromo";
 import { getPrisma } from "@/lib/db";
 import { prixAvecPromos, promotionsActives, type PromoActive } from "@/lib/pricing";
-import { bannieresDe } from "@/lib/settings";
+import { bannieresDe, getSettings } from "@/lib/settings";
 import { cloud } from "@/lib/image";
 import { auth } from "@/auth";
 import { ProductCard, type CarteProduit } from "@/components/boutique/ProductCard";
@@ -76,7 +76,7 @@ export default async function Accueil() {
       include: { categorie: { select: { nom: true } } },
     }),
     promotionsActives(),
-    prisma.settings.findUnique({ where: { cle: "boutique" } }),
+    getSettings(),
   ]);
 
   const prenom = session?.user?.name?.split(" ")[0] ?? null;

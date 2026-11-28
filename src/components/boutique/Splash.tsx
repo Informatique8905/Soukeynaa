@@ -19,7 +19,7 @@ const SPLASH_CSS = `
 @keyframes skl-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 `;
 
-// Écran de démarrage : logo animé + balles rebondissantes (~1,4 s),
+// Écran de démarrage : logo animé + balles rebondissantes (~1 s),
 // puis fondu sortant. Une seule fois par session de navigation.
 export function Splash() {
   const [fondu, setFondu] = useState(false);
@@ -33,8 +33,8 @@ export function Splash() {
       return () => clearTimeout(t);
     }
     sessionStorage.setItem("skl-splash", "1");
-    const fonduTimer = setTimeout(() => setFondu(true), 1100);
-    const finTimer = setTimeout(() => setVisible(false), 1600);
+    const fonduTimer = setTimeout(() => setFondu(true), 750);
+    const finTimer = setTimeout(() => setVisible(false), 1200);
     return () => {
       clearTimeout(fonduTimer);
       clearTimeout(finTimer);
