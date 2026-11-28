@@ -1,7 +1,6 @@
 import { getPrisma } from "@/lib/db";
 import { jetonCommande } from "@/lib/ownership";
 import { fcfa, dateFr, dateHeureFr } from "./format";
-import { BOUTIQUE } from "@/lib/constants";
 
 // Envoi d'emails (CDC 12). Déduplication garantie par Notification.cleDedup
 // unique : deux appels concurrents → un seul email part (P2002 = déjà fait).
@@ -398,9 +397,14 @@ export async function envoyerBonCommande(
 
 // Copie du bon à la boutique : même document que le client, envoyé dès
 // qu'une commande devient ferme — à la livraison à la création, en ligne
-// après paiement confirmé (décision métier, CDC 12.4).
+// après paiement confirmé (décision métier, CDC 12.4). Destinataire :
+// ADMIN_EMAIL uniquement (jamais l'adresse publique de la boutique).
 export async function envoyerBonAdmin(commandeId: number) {
-  const admin = process.env.ADMIN_EMAIL || BOUTIQUE.email;
+  const admin = process.env.ADMIN_EMAIL;
+  if (!admin) {
+    console.warn("[email] ADMIN_EMAIL non defini — copie admin du bon non envoyee");
+    return;
+  }
   const prisma = getPrisma();
   const c = await prisma.order.findUnique({
     where: { id: commandeId },
