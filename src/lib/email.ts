@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { jetonCommande } from "@/lib/ownership";
 import { fcfa, dateFr, dateHeureFr } from "./format";
+import { BOUTIQUE } from "@/lib/constants";
 
 // Envoi d'emails (CDC 12). Déduplication garantie par Notification.cleDedup
 // unique : deux appels concurrents → un seul email part (P2002 = déjà fait).
@@ -397,12 +398,20 @@ export async function envoyerBonCommande(
 
 // Copie du bon à la boutique : même document que le client, envoyé dès
 // qu'une commande devient ferme — à la livraison à la création, en ligne
-// après paiement confirmé (décision métier, CDC 12.4). Destinataire :
-// ADMIN_EMAIL uniquement (jamais l'adresse publique de la boutique).
+// après paiement confirmé (décision métier, CDC 12.4). Destinataires :
+// ADMIN_EMAIL (admin technique) + adresse boutique (BOUTIQUE.email) —
+// la boutique ne reçoit QUE les bons de commande ; les autres alertes
+// admin (anomalies, annulations) restent sur ADMIN_EMAIL seul.
 export async function envoyerBonAdmin(commandeId: number) {
-  const admin = process.env.ADMIN_EMAIL;
-  if (!admin) {
-    console.warn("[email] ADMIN_EMAIL non defini — copie admin du bon non envoyee");
+  const destinataires = [
+    ...new Set(
+      [process.env.ADMIN_EMAIL, BOUTIQUE.email].filter(
+        (e): e is string => Boolean(e)
+      )
+    ),
+  ];
+  if (destinataires.length === 0) {
+    console.warn("[email] aucun destinataire admin — copie du bon non envoyee");
     return;
   }
   const prisma = getPrisma();
@@ -438,22 +447,24 @@ export async function envoyerBonAdmin(commandeId: number) {
     </td></tr>
   </table>`;
 
-  await notifier(
-    `bon_admin:${c.reference}`,
-    "alerte_admin_commande",
-    admin,
-    `[SOUKEYNA] Commande ${c.reference} — ${c.clientNom} — ${fcfa(c.total)}`,
-    cadreMail(
-      `Une commande a été effectuée par <strong>${esc(c.clientNom)}</strong>.`,
-      panneau + carteBon(c, "BON DE COMMANDE"),
-      {
-        url: `${site}/admin/commandes/${c.id}`,
-        label: "Traiter la commande",
-      },
-      "Notification interne SOUKEYNA — cette commande attend votre traitement dans l'espace admin."
-    ),
-    c.id
-  );
+  for (const dest of destinataires) {
+    await notifier(
+      `bon_admin:${c.reference}:${dest}`,
+      "alerte_admin_commande",
+      dest,
+      `[SOUKEYNA] Commande ${c.reference} — ${c.clientNom} — ${fcfa(c.total)}`,
+      cadreMail(
+        `Une commande a été effectuée par <strong>${esc(c.clientNom)}</strong>.`,
+        panneau + carteBon(c, "BON DE COMMANDE"),
+        {
+          url: `${site}/admin/commandes/${c.id}`,
+          label: "Traiter la commande",
+        },
+        "Notification interne SOUKEYNA — cette commande attend votre traitement dans l'espace admin."
+      ),
+      c.id
+    );
+  }
 }
 
 // Pas d'emails de changement de statut au client (préparation, expédition,
