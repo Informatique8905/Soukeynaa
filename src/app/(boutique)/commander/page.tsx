@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { getPrisma } from "@/lib/db";
+import { communesActives } from "@/lib/catalogue";
 import { auth } from "@/auth";
 import { getPanierDetails } from "@/lib/cart";
 import { fcfa } from "@/lib/format";
@@ -15,10 +16,7 @@ export default async function CommanderPage() {
   if (panier.lignes.length === 0) redirect("/panier");
 
   const prisma = getPrisma();
-  const communes = await prisma.commune.findMany({
-    where: { active: true },
-    orderBy: { ordre: "asc" },
-  });
+  const communes = await communesActives();
 
   // Pré-remplissage si connecté (CDC 8.3) : coordonnées + première adresse
   // enregistrée (sauvegardée dans /compte ou mémorisée au checkout).

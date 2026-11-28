@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { restituerStockCommande } from "@/lib/stock";
 import { signalerChangement } from "@/lib/events";
+import { updateTag } from "next/cache";
 import { envoyerBonCommande, envoyerDelaiLivraison } from "@/lib/email";
 import type { StatutCommande } from "@/generated/prisma/enums";
 import { noteInterneSchema } from "@/lib/validation";
@@ -65,6 +66,8 @@ export async function changerStatutCommande(
     return commande;
   });
   signalerChangement({ commandeId: id });
+  // Une annulation restitue le stock → cache catalogue périmé
+  if (nouveau === "annulee") updateTag("catalogue");
 
   await logAudit({
     action: "commande.statut",

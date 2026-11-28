@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getPrisma } from "@/lib/db";
+import { produitParSlug, similairesProduit } from "@/lib/catalogue";
 import { prixAvecPromos, prixEffectif, promotionsActives } from "@/lib/pricing";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { FicheProduit } from "@/components/boutique/FicheProduit";
@@ -16,25 +16,13 @@ export default async function ProduitPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const prisma = getPrisma();
-  const produit = await prisma.product.findUnique({
-    where: { slug },
-    include: { variantes: { orderBy: { id: "asc" } }, categorie: true },
-  });
-  if (!produit || produit.statut !== "publie") notFound();
+  const produit = await produitParSlug(slug);
+  if (!produit) notFound();
 
   const [prix, promos, candidats] = await Promise.all([
     prixEffectif(produit),
     promotionsActives(),
-    prisma.product.findMany({
-      where: {
-        statut: "publie",
-        categorieId: produit.categorieId,
-        id: { not: produit.id },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 12,
-    }),
+    similairesProduit(produit.categorieId, produit.id),
   ]);
   // Le mê public d'abord : un client qui regarde un article
   // femme voit en priorié les autres articles pour femmes.

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
@@ -49,6 +49,7 @@ export async function creerPromotion(formData: FormData) {
     apres: { nom, type, valeur, debut, fin },
   });
   revalidatePath("/admin/promotions");
+  updateTag("catalogue");
 }
 
 export async function basculerPromotion(id: number) {
@@ -67,4 +68,5 @@ export async function basculerPromotion(id: number) {
     apres: { active: !p.active },
   });
   revalidatePath("/admin/promotions");
+  updateTag("catalogue");
 }

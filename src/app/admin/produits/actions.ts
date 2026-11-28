@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
@@ -107,6 +107,7 @@ export async function creerProduit(formData: FormData) {
     apres: { nom: data.nom, prix: data.prix },
   });
   revalidatePath("/admin/produits");
+  updateTag("catalogue");
   redirect("/admin/produits");
 }
 
@@ -218,6 +219,7 @@ export async function modifierProduit(id: number, formData: FormData) {
     apres: { prix: data.prix, statut: data.statut, stock: data.stock },
   });
   revalidatePath("/admin/produits");
+  updateTag("catalogue");
   redirect("/admin/produits");
 }
 
@@ -237,4 +239,5 @@ export async function changerStatutProduit(
     apres: { statut },
   });
   revalidatePath("/admin/produits");
+  updateTag("catalogue");
 }

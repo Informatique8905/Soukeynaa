@@ -1,7 +1,31 @@
+import { unstable_cache } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import type { Product, ProductVariant, Prisma } from "@/generated/prisma/client";
 
 type Db = Prisma.TransactionClient | ReturnType<typeof getPrisma>;
+
+// Promotions en cours — cachées entre requêtes (tag "catalogue",
+// invalidé par les mutations promotions ; revalidate 5 min en filet de
+// sécurité : une promo au début/fin planifié peut apparaître avec ce
+// décalage maximum). Hors cache : appels passant un client (tx), qui
+// exigent la donnée fraîche de la transaction.
+const promosActivesCache = unstable_cache(
+  async () => {
+    const now = new Date();
+    return getPrisma().promotion.findMany({
+      where: { active: true, debut: { lte: now }, fin: { gte: now } },
+      select: {
+        type: true,
+        valeur: true,
+        portee: true,
+        produitIds: true,
+        categorieIds: true,
+      },
+    });
+  },
+  ["promotions-actives"],
+  { tags: ["catalogue"], revalidate: 300 }
+);
 
 // Prix effectif TOUJOURS recalculé côté serveur (CDC 6.6)
 // Ordre : prixReduit variante > prixReduit produit > meilleure promotion active
@@ -14,22 +38,17 @@ export async function prixEffectif(
   if (variante?.prixReduit != null) return variante.prixReduit;
   if (produit.prixReduit != null) return produit.prixReduit;
 
-  const prisma = db ?? getPrisma();
-  const now = new Date();
-  const promos = await prisma.promotion.findMany({
-    where: {
-      active: true,
-      debut: { lte: now },
-      fin: { gte: now },
-      OR: [
-        { portee: "produits", produitIds: { has: produit.id } },
-        { portee: "categories", categorieIds: { has: produit.categorieId } },
-      ],
-    },
-  });
+  const promos = db
+    ? await promotionsActives(db)
+    : await promosActivesCache();
+  const applicables = promos.filter(
+    (p) =>
+      (p.portee === "produits" && p.produitIds.includes(produit.id)) ||
+      (p.portee === "categories" && p.categorieIds.includes(produit.categorieId))
+  );
 
   let meilleur = base;
-  for (const p of promos) {
+  for (const p of applicables) {
     const reduit =
       p.type === "pourcentage"
         ? Math.round(base * (1 - p.valeur / 100))
@@ -45,9 +64,9 @@ export type PromoActive = Awaited<ReturnType<typeof promotionsActives>>[number];
 
 /** Toutes les promotions en cours — une seule requête à réutiliser pour toute la page. */
 export async function promotionsActives(db?: Db) {
-  const prisma = db ?? getPrisma();
+  if (!db) return promosActivesCache();
   const now = new Date();
-  return prisma.promotion.findMany({
+  return db.promotion.findMany({
     where: { active: true, debut: { lte: now }, fin: { gte: now } },
     select: {
       type: true,

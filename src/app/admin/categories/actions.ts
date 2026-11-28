@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
@@ -12,6 +12,7 @@ function revaliderCategories() {
   revalidatePath("/admin/produits/nouveau");
   revalidatePath("/admin/produits/[id]", "page");
   revalidatePath("/", "layout");
+  updateTag("catalogue");
 }
 
 async function slugUnique(base: string, exclureId?: number) {

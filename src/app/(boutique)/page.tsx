@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { HeroPromo } from "@/components/boutique/HeroPromo";
-import { getPrisma } from "@/lib/db";
+import {
+  categoriesAccueil,
+  nouveautesAccueil,
+  promosAccueil,
+} from "@/lib/catalogue";
 import { prixAvecPromos, promotionsActives, type PromoActive } from "@/lib/pricing";
 import { bannieresDe, getSettings } from "@/lib/settings";
 import { cloud } from "@/lib/image";
@@ -47,34 +51,12 @@ function versCartes(
 }
 
 export default async function Accueil() {
-  const prisma = getPrisma();
   const [session, categories, nouveautes, promos, actives, settings] =
     await Promise.all([
     auth(),
-    prisma.category.findMany({
-      where: { parentId: null, active: true },
-      orderBy: { ordre: "asc" },
-      take: 8,
-      include: {
-        produits: {
-          where: { statut: "publie" },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { images: true },
-        },
-      },
-    }),
-    prisma.product.findMany({
-      where: { statut: "publie" },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-    }),
-    prisma.product.findMany({
-      where: { statut: "publie", prixReduit: { not: null } },
-      orderBy: { updatedAt: "desc" },
-      take: 20,
-      include: { categorie: { select: { nom: true } } },
-    }),
+    categoriesAccueil(),
+    nouveautesAccueil(),
+    promosAccueil(),
     promotionsActives(),
     getSettings(),
   ]);

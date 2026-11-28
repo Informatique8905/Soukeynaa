@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getPrisma } from "@/lib/db";
+import { pageCategorie } from "@/lib/catalogue";
 import { EnTetePage } from "@/components/boutique/EnTetePage";
 import { EtatVide } from "@/components/motion/EtatVide";
 import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
@@ -26,23 +26,10 @@ export default async function CategoriePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const prisma = getPrisma();
-  const categorie = await prisma.category.findUnique({ where: { slug } });
-  if (!categorie || !categorie.active) notFound();
-
-  const enfants = await prisma.category.findMany({
-    where: { parentId: categorie.id, active: true },
-    orderBy: { ordre: "asc" },
-  });
-  const catIds = [categorie.id, ...enfants.map((e) => e.id)];
-
-  const [produits, promos] = await Promise.all([
-    prisma.product.findMany({
-      where: { statut: "publie", categorieId: { in: catIds } },
-      orderBy: { createdAt: "desc" },
-    }),
-    promotionsActives(),
-  ]);
+  const page = await pageCategorie(slug);
+  if (!page) notFound();
+  const { categorie, enfants, produits } = page;
+  const promos = await promotionsActives();
 
   const groupes = SECTIONS.map((s) => ({
     label: s.label,

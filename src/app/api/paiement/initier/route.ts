@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/db";
 import { initierTentative } from "@/lib/paiement";
+import { revalidateTag } from "next/cache";
 import { autorise, ipClient } from "@/lib/ratelimit";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 
@@ -58,6 +59,9 @@ export async function POST(req: Request) {
   }
 
   const res = await initierTentative({ commandeId, moyenJeko });
+  // La réconciliation interne peut expirer l'ancienne tentative → stock
+  // libéré : le cache catalogue est périmé.
+  if (res.ok) revalidateTag("catalogue", "max");
   if (!res.ok) {
     return NextResponse.json({ erreur: res.erreur }, { status: res.code });
   }

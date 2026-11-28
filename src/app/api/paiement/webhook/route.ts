@@ -6,6 +6,7 @@ import {
   journaliser,
   appliquerTransition,
 } from "@/lib/paiement";
+import { revalidateTag } from "next/cache";
 import { envoyerBonAdmin, envoyerBonCommande, alerterAdmin } from "@/lib/email";
 import type { StatutPaiement, MoyenPaiement } from "@/generated/prisma/enums";
 
@@ -166,6 +167,9 @@ export async function POST(req: Request) {
   });
 
   if (!appliquee) return NextResponse.json({ ok: true });
+
+  // Une expiration libère la réservation de stock → cache catalogue périmé
+  if (statutFinal === "expire") revalidateTag("catalogue", "max");
 
   // Effets post-transaction (emails dédupliqués, non bloquants)
   // after() garantit l'aboutissement des envois en serverless : un

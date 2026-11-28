@@ -7,6 +7,7 @@ import {
   annulerCommandeClient,
 } from "@/lib/paiement";
 import { alerterAdmin } from "@/lib/email";
+import { revalidateTag } from "next/cache";
 import { autorise, ipClient } from "@/lib/ratelimit";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 
@@ -67,6 +68,10 @@ export async function POST(req: Request) {
   if (!res.ok) {
     return NextResponse.json({ erreur: res.erreur }, { status: res.code });
   }
+
+  // Annulation (tentative ou commande) : la réconciliation forcée peut
+  // expirer une tentative → stock libéré. Le cache catalogue est périmé.
+  revalidateTag("catalogue", "max");
 
   if (cible === "commande") {
     // Alerte admin — la réservation de stock vient d'être libérée.
