@@ -1,7 +1,7 @@
 import { getPrisma } from "@/lib/db";
 import { jetonCommande } from "@/lib/ownership";
 import { fcfa, dateFr, dateHeureFr } from "./format";
-import { BOUTIQUE } from "@/lib/constants";
+import { BOUTIQUE, PAYMENT_METHOD_LABELS } from "@/lib/constants";
 
 // Envoi d'emails (CDC 12). Déduplication garantie par Notification.cleDedup
 // unique : deux appels concurrents → un seul email part (P2002 = déjà fait).
@@ -417,13 +417,34 @@ export async function envoyerBonAdmin(commandeId: number) {
   const prisma = getPrisma();
   const c = await prisma.order.findUnique({
     where: { id: commandeId },
-    include: { lignes: true },
+    include: {
+      lignes: true,
+      paiements: { orderBy: { createdAt: "desc" }, take: 1 },
+    },
   });
   if (!c) return;
   const site = (process.env.AUTH_URL ?? "").replace(/\/+$/, "");
   const aLaLivraison = c.modePaiement === "livraison";
   const tel = c.clientTelephone.replace(/\D/g, "");
   const telWa = tel.startsWith("225") ? tel : `225${tel}`;
+
+  // Moyen de paiement dans le récap : l'admin sait d'emblée où vérifier
+  // l'argent (Wave, MTN…) sans ouvrir la fiche commande.
+  const dernierPaiement = c.paiements[0];
+  const moyenLabel = dernierPaiement?.moyen
+    ? PAYMENT_METHOD_LABELS[dernierPaiement.moyen]
+    : null;
+  const statutPaiementTxt =
+    c.statutPaiement === "confirme"
+      ? "payée"
+      : c.statutPaiement === "a_verifier"
+        ? "à vérifier"
+        : "en cours";
+  const infoPaiement = aLaLivraison
+    ? "à encaisser à la livraison"
+    : moyenLabel
+      ? `${moyenLabel} · ${statutPaiementTxt}`
+      : "payée en ligne";
 
   // Récap en un coup d'œil + actions directes (appel / WhatsApp client)
   const panneau = `
@@ -437,7 +458,7 @@ export async function envoyerBonAdmin(commandeId: number) {
         </td>
         <td align="right" style="vertical-align:top;white-space:nowrap">
           <div style="font-size:19px;font-weight:800;color:#1e7b4f">${fcfa(c.total)}</div>
-          <div style="font-size:11px;font-weight:700;color:${aLaLivraison ? "#92400e" : "#15613d"};padding-top:2px">${aLaLivraison ? "à encaisser à la livraison" : "payée en ligne"}</div>
+          <div style="font-size:11px;font-weight:700;color:${aLaLivraison ? "#92400e" : c.statutPaiement === "a_verifier" ? "#b45309" : "#15613d"};padding-top:2px">${infoPaiement}</div>
         </td>
       </tr></table>
       <table cellpadding="0" cellspacing="0" style="margin-top:12px"><tr>
@@ -452,7 +473,7 @@ export async function envoyerBonAdmin(commandeId: number) {
       `bon_admin:${c.reference}:${dest}`,
       "alerte_admin_commande",
       dest,
-      `[SOUKEYNA] Commande ${c.reference} — ${c.clientNom} — ${fcfa(c.total)}`,
+      `[SOUKEYNA] Commande ${c.reference} — ${c.clientNom} — ${fcfa(c.total)}${moyenLabel ? ` · ${moyenLabel}` : ""}`,
       cadreMail(
         `Une commande a été effectuée par <strong>${esc(c.clientNom)}</strong>.`,
         panneau + carteBon(c, "BON DE COMMANDE"),
