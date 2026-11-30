@@ -120,6 +120,12 @@ model User {
   // Blocage temporaire après échecs de connexion (CDC 14.2)
   tentativesEchec Int       @default(0)
   bloqueJusqua    DateTime?
+  // Double authentification TOTP (2FA) — le secret reste inerte tant que
+  // totpActif = false (enrôlement non confirmé par un premier code).
+  // codesSecours : hachés SHA-256 de codes de récupération à usage unique.
+  totpSecret      String?
+  totpActif       Boolean   @default(false)
+  codesSecours    String[]  @default([])
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

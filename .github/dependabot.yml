@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # Dépendances npm : minor+patch regroupées en une PR hebdomadaire,
+  # les majeures arrivent séparément (revue attentive avant merge).
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      minor-patch:
+        update-types: ["minor", "patch"]
+        patterns: ["*"]
+
+  # Actions GitHub utilisées par les workflows (crons, audits).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

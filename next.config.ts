@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -11,7 +12,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.cloudinary.com${isDev ? " ws:" : ""}`,
+  `connect-src 'self' https://api.cloudinary.com https://*.sentry.io${isDev ? " ws:" : ""}`,
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -73,4 +74,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Sentry : le wrapper n'est appliqué que si un auth token est présent
+// (upload des source maps au build). Sans token, la capture d'erreurs
+// fonctionne quand même via instrumentation.ts — seules les maps manquent.
+export default process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_DSN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      silent: true,
+      widenClientFileUpload: true,
+    })
+  : nextConfig;

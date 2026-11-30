@@ -1,0 +1,21 @@
+name: Audit de sécurité
+
+# Chaque lundi 06:00 UTC — échoue (notification GitHub) si une
+# vulnérabilité haute/critique touche les dépendances de production.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Audit npm (prod uniquement)
+        run: npm audit --audit-level=high --omit=dev

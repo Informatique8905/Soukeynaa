@@ -4,7 +4,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { Mail, Lock } from "lucide-react";
+import { Mail, Lock, ShieldCheck } from "lucide-react";
 import { ChampAuth, EnTeteAuth } from "@/components/boutique/auth-ui";
 
 function FormulaireConnexion() {
@@ -16,6 +16,8 @@ function FormulaireConnexion() {
   const callbackUrl = cb.startsWith("/") && !cb.startsWith("//") ? cb : "/compte";
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
+  const [etapeTotp, setEtapeTotp] = useState(false);
+  const [codeTotp, setCodeTotp] = useState("");
   const [erreur, setErreur] = useState("");
   const [chargement, setChargement] = useState(false);
 
@@ -26,9 +28,20 @@ function FormulaireConnexion() {
     const res = await signIn("credentials", {
       email,
       motDePasse,
+      codeTotp: etapeTotp ? codeTotp : undefined,
       redirect: false,
     });
     setChargement(false);
+    // Le compte a la 2FA active : le mot de passe est bon, il manque le code.
+    if (res?.code === "totp_requis") {
+      setEtapeTotp(true);
+      return;
+    }
+    if (res?.code === "totp_invalide") {
+      setEtapeTotp(true);
+      setErreur("Code incorrect ou déjà utilisé");
+      return;
+    }
     if (res?.error) {
       setErreur(
         "Email ou mot de passe incorrect, ou compte temporairement bloqué",
@@ -56,30 +69,54 @@ function FormulaireConnexion() {
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
-          <ChampAuth
-            icone={Mail}
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setErreur("");
-            }}
-            placeholder="Email"
-          />
-          <ChampAuth
-            icone={Lock}
-            motDePasse
-            required
-            autoComplete="current-password"
-            value={motDePasse}
-            onChange={(e) => {
-              setMotDePasse(e.target.value);
-              setErreur("");
-            }}
-            placeholder="Mot de passe"
-          />
+          {etapeTotp ? (
+            <>
+              <p className="rounded-xl bg-vert/10 p-3 text-center text-sm text-gris-fonce">
+                Compte protégé par double authentification —{" "}
+                <span className="font-semibold text-noir">{email}</span>
+              </p>
+              <ChampAuth
+                icone={ShieldCheck}
+                type="text"
+                required
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                value={codeTotp}
+                onChange={(e) => {
+                  setCodeTotp(e.target.value);
+                  setErreur("");
+                }}
+                placeholder="Code à 6 chiffres ou code de secours"
+              />
+            </>
+          ) : (
+            <>
+              <ChampAuth
+                icone={Mail}
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setErreur("");
+                }}
+                placeholder="Email"
+              />
+              <ChampAuth
+                icone={Lock}
+                motDePasse
+                required
+                autoComplete="current-password"
+                value={motDePasse}
+                onChange={(e) => {
+                  setMotDePasse(e.target.value);
+                  setErreur("");
+                }}
+                placeholder="Mot de passe"
+              />
+            </>
+          )}
           {erreur && (
             <p
               role="alert"
@@ -96,12 +133,27 @@ function FormulaireConnexion() {
             {chargement ? (
               <>
                 <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                Connexion…
+                {etapeTotp ? "Vérification…" : "Connexion…"}
               </>
+            ) : etapeTotp ? (
+              "Vérifier le code"
             ) : (
               "Se connecter"
             )}
           </button>
+          {etapeTotp && (
+            <button
+              type="button"
+              onClick={() => {
+                setEtapeTotp(false);
+                setCodeTotp("");
+                setErreur("");
+              }}
+              className="w-full text-center text-sm font-medium text-gris-fonce underline-offset-4 hover:underline"
+            >
+              Utiliser un autre compte
+            </button>
+          )}
         </form>
       </div>
 

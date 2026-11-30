@@ -1,11 +1,21 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { getPrisma } from "@/lib/db";
 import { autorise, ipClient } from "@/lib/ratelimit";
+import { verifierTotp, indexCodeSecours } from "@/lib/totp";
 
 const MAX_TENTATIVES = 5;
 const BLOCAGE_MINUTES = 15;
+
+// Codes d'erreur remontés au client (res.code côté signIn redirect:false)
+// pour que la page de connexion affiche l'étape « code 2FA ».
+class TotpRequis extends CredentialsSignin {
+  code = "totp_requis";
+}
+class TotpInvalide extends CredentialsSignin {
+  code = "totp_invalide";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // JWT court : un rôle rétrogradé cesse d'être valide au plus tard à
@@ -17,6 +27,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         motDePasse: { label: "Mot de passe", type: "password" },
+        codeTotp: { label: "Code de vérification", type: "text" },
       },
       async authorize(credentials, request) {
         // Limitation par IP : 30 tentatives / 15 min — complète le blocage
@@ -33,7 +44,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!email || !motDePasse) return null;
 
         const prisma = getPrisma();
-        const user = await prisma.user.findUnique({ where: { email } });
+        // select explicite : les colonnes 2FA sont lues par une requête
+        // séparée plus bas — le login reste fonctionnel tant que la
+        // migration totp n'a pas encore été déployée sur la base.
+        const user = await prisma.user.findUnique({
+          where: { email },
+          select: {
+            id: true,
+            email: true,
+            nom: true,
+            role: true,
+            motDePasseHash: true,
+            tentativesEchec: true,
+            bloqueJusqua: true,
+          },
+        });
         if (!user) return null;
 
         const ok = await bcrypt.compare(motDePasse, user.motDePasseHash);
@@ -66,6 +91,38 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             where: { id: user.id },
             data: { tentativesEchec: 0, bloqueJusqua: null },
           });
+        }
+
+        // Étape 2FA — exigée uniquement pour les comptes qui l'ont activée.
+        // Requête séparée + catch : si la migration totp n'est pas encore
+        // déployée, la 2FA reste inerte au lieu de casser la connexion.
+        const infoTotp = await prisma.user
+          .findUnique({
+            where: { id: user.id },
+            select: {
+              totpActif: true,
+              totpSecret: true,
+              codesSecours: true,
+            },
+          })
+          .catch(() => null);
+
+        if (infoTotp?.totpActif && infoTotp.totpSecret) {
+          const code = String(credentials?.codeTotp ?? "").trim();
+          if (!code) throw new TotpRequis();
+          if (!verifierTotp(infoTotp.totpSecret, code)) {
+            // Repli : code de secours à usage unique (téléphone perdu).
+            const idx = indexCodeSecours(infoTotp.codesSecours, code);
+            if (idx === -1) throw new TotpInvalide();
+            await prisma.user.update({
+              where: { id: user.id },
+              data: {
+                codesSecours: {
+                  set: infoTotp.codesSecours.filter((_, i) => i !== idx),
+                },
+              },
+            });
+          }
         }
 
         return {

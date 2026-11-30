@@ -12,6 +12,7 @@ import {
   CreditCard,
   BarChart3,
   Settings,
+  ShieldCheck,
   Store,
   LogOut,
 } from "lucide-react";
@@ -58,6 +59,7 @@ export const NAV_ADMIN = [
     liens: [
       { href: "/admin/communes", label: "Communes & livraison", icon: Truck },
       { href: "/admin/parametres", label: "Paramètres", icon: Settings },
+      { href: "/admin/securite", label: "Sécurité", icon: ShieldCheck },
     ],
   },
 ];
