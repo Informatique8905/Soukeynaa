@@ -37,6 +37,7 @@ export async function GET(req: Request) {
         prixAffiche: px,
         image: (p.images as ImageJson[])?.[0]?.url ?? null,
         enPromo: px < p.prix,
+        aVariantes: p.aVariantes,
         stock: p.aVariantes ? undefined : p.stock,
       };
     }),

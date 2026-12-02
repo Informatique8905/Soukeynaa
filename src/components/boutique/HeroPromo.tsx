@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { CompteRebours } from "./CompteRebours";
 
 /** Bannière promo de l’accueil, animée à l’entrée. */
@@ -42,45 +43,50 @@ export function HeroPromo({
   return (
     <section
       ref={root}
-      className="relative mt-5 overflow-hidden rounded-[2rem] bg-gradient-to-br from-vert via-[#1a7046] to-vert-fonce text-white shadow-xl shadow-vert/25"
+      className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-vert-clair via-[#f6f5ec] to-dore-clair text-noir shadow-[0_18px_45px_-28px_rgb(21_97_61/0.5)] ring-1 ring-vert/10"
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_85%_-10%,rgba(255,255,255,0.14),transparent_60%)]"
+        className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-white/55 blur-2xl"
       />
-      <div className="relative flex items-center gap-4 p-5 sm:p-7">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 left-1/3 size-48 rounded-full bg-dore/15 blur-2xl"
+      />
+      <div className="relative flex min-h-44 items-center gap-3 p-5 sm:min-h-52 sm:gap-5 sm:p-7">
         <div className="hp-txt min-w-0 flex-1">
-          {reduction > 0 && (
-            <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-extrabold text-vert shadow">
-              Jusqu&apos;à -{reduction}%
-            </span>
-          )}
-          <h2 className="mt-2.5 text-[1.4rem] font-extrabold leading-tight sm:text-3xl">
-            Les prix fondent,
+          <span className="inline-flex items-center rounded-full bg-white/80 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-bordeaux shadow-sm ring-1 ring-bordeaux/10">
+            Offre à durée limitée
+          </span>
+          <h2 className="mt-3 font-sans text-[1.55rem] font-extrabold leading-[1.08] tracking-tight text-noir sm:text-4xl">
+            Jusqu&apos;à -{reduction} %
             <br />
-            <span className="underline decoration-[#e3b341] decoration-4 underline-offset-4">
-              le style reste
-            </span>
+            sur une sélection
           </h2>
           <Link
             href="#offres"
-            className="press shine mt-5 inline-flex items-center gap-1.5 rounded-full bg-noir px-5 py-2.5 text-xs font-bold text-white shadow-lg hover:bg-black"
+            className="press shine mt-4 inline-flex items-center gap-1.5 rounded-full bg-vert px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-vert/25 hover:bg-vert-fonce"
           >
             Voir les offres
+            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
           {finPromo && (
-            <p className="mt-3 text-[11px] font-semibold text-white/75">
-              <CompteRebours fin={finPromo} prefixe="Les offres se terminent dans" />
+            <p className="mt-3 inline-flex rounded-full bg-white/55 px-2.5 py-1 text-[11px] font-semibold text-gris-fonce">
+              <CompteRebours fin={finPromo} prefixe="Se termine dans" />
             </p>
           )}
         </div>
         {visuel && (
           <div className="float relative shrink-0">
+            <span
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 mx-auto size-28 rounded-full bg-white/80 shadow-inner sm:size-36"
+            />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={visuel}
               alt="Article en promotion"
-              className="hp-img h-36 w-28 rounded-3xl object-cover shadow-2xl ring-4 ring-white/20 sm:h-44 sm:w-36"
+              className="hp-img relative h-36 w-28 rounded-[1.6rem] object-cover shadow-2xl ring-4 ring-white/70 sm:h-44 sm:w-36"
             />
           </div>
         )}

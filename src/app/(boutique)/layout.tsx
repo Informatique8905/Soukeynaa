@@ -182,7 +182,7 @@ export default async function BoutiqueLayout({
                 href={BOUTIQUE.tiktok}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 pt-1 font-semibold underline underline-offset-2"
+                className="inline-flex items-center gap-1.5 pt-1 font-semibold"
               >
                 <TikTokIcon className="size-3.5" />
                 TikTok {BOUTIQUE.tiktokLabel}

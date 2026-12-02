@@ -86,6 +86,7 @@ export const nouveautesAccueil = unstable_cache(
       where: { statut: "publie", categorie: CATEGORIE_PUBLIQUE },
       orderBy: { createdAt: "desc" },
       take: 4,
+      include: { categorie: { select: { nom: true } } },
     }),
   ["nouveautes-accueil"],
   CATALOGUE

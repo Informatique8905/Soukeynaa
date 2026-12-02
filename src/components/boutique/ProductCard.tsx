@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import { fcfa } from "@/lib/format";
 import { cloud } from "@/lib/image";
 import { CoeurFav } from "./CoeurFav";
+import { BoutonAjoutRapide } from "./BoutonAjoutRapide";
 
 export interface CarteProduit {
   id?: number;
@@ -12,12 +13,17 @@ export interface CarteProduit {
   prixAffiche: number;
   image: string | null;
   enPromo: boolean;
+  aVariantes?: boolean;
+  /** Catégorie affichée en petit au-dessus du nom. */
+  categorie?: string | null;
   /** Fin de la promo la plus proche (ISO) — affiche un compte à rebours. */
   finPromo?: string | null;
   /** Nom de la promo appliquée (badge carte offre / fiche produit). */
   nomPromo?: string | null;
   /** Stock réel (articles sans variantes). undefined = pas d'affichage stock. */
   stock?: number;
+  /** false quand la même carte est déjà visible dans un autre rail de la page. */
+  morph?: boolean;
 }
 
 export function ProductCard({ p }: { p: CarteProduit }) {
@@ -31,11 +37,11 @@ export function ProductCard({ p }: { p: CarteProduit }) {
       href={`/produit/${p.slug}`}
       transitionTypes={["nav-forward"]}
       prefetch={true}
-      className="cv-auto lift press group block rounded-3xl bg-white p-2 shadow-sm ring-1 ring-black/5"
+      className="cv-auto lift press group block rounded-[1.75rem] bg-white p-2.5 shadow-[0_14px_34px_-26px_rgb(23_21_18/0.4)] ring-1 ring-black/5"
     >
-      <div className="zoom-scroll relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-gris">
+      <div className="zoom-scroll relative aspect-[4/4.25] overflow-hidden rounded-[1.35rem] bg-gradient-to-br from-vert-clair/80 via-blanc-casse to-dore-clair/60">
         {p.image ? (
-          <ViewTransition name={p.id !== undefined ? `produit-${p.id}` : undefined} default="none" share="morph">
+          <ViewTransition name={p.id !== undefined && p.morph !== false ? `produit-${p.id}` : undefined} default="none" share="morph">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={cloud(p.image, 500) ?? p.image}
@@ -68,16 +74,28 @@ export function ProductCard({ p }: { p: CarteProduit }) {
           </span>
         )}
       </div>
-      <div className="px-1.5 pb-1.5 pt-2.5">
-        <p className="line-clamp-2 text-sm font-semibold leading-snug text-noir">
+      <div className="px-1.5 pb-1.5 pt-3">
+        {p.categorie && (
+          <p className="truncate text-[10px] font-extrabold uppercase tracking-[0.14em] text-gris-fonce">
+            {p.categorie}
+          </p>
+        )}
+        <p className="mt-0.5 line-clamp-2 min-h-10 text-sm font-bold leading-snug text-noir">
           {p.nom}
         </p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-          <span className="text-[15px] font-extrabold text-vert">{fcfa(p.prixAffiche)}</span>
-          {p.prixAffiche < p.prix && (
-            <span className="text-xs text-gris-fonce line-through">{fcfa(p.prix)}</span>
-          )}
-        </p>
+        <div className="mt-1.5 flex items-end justify-between gap-2">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className="whitespace-nowrap text-[15px] font-extrabold text-vert">{fcfa(p.prixAffiche)}</span>
+            {p.prixAffiche < p.prix && (
+              <span className="whitespace-nowrap text-xs text-gris-fonce line-through">{p.prix.toLocaleString("fr-FR")}</span>
+            )}
+          </p>
+          <BoutonAjoutRapide
+            produitId={p.id}
+            actif={p.aVariantes === false}
+            stock={p.stock}
+          />
+        </div>
       </div>
     </Link>
   );

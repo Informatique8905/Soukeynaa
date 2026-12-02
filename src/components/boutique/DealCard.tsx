@@ -51,11 +51,11 @@ export function DealCard({ p, categorie }: { p: CarteProduit; categorie?: string
       <p className="relative mt-0.5 line-clamp-2 text-[13px] font-semibold leading-tight">
         {p.nom}
       </p>
-      <p className="relative mt-1.5 text-sm">
-        <span className="text-sm font-extrabold">{fcfa(p.prixAffiche)}</span>
+      <p className="relative mt-1.5 flex items-baseline justify-center gap-1.5 text-sm">
+        <span className="whitespace-nowrap text-sm font-extrabold">{fcfa(p.prixAffiche)}</span>
         {p.prixAffiche < p.prix && (
-          <span className="ml-1.5 text-xs line-through opacity-60">
-            {fcfa(p.prix)}
+          <span className="whitespace-nowrap text-[10px] line-through opacity-60">
+            {p.prix.toLocaleString("fr-FR")}
           </span>
         )}
       </p>

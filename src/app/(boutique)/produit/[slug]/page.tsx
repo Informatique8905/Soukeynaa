@@ -158,6 +158,7 @@ export default async function ProduitPage({
                     nom: p.nom,
                     prix: p.prix,
                     stock: p.aVariantes ? undefined : p.stock,
+                    aVariantes: p.aVariantes,
                     prixAffiche: px,
                     image: (p.images as ImageJson[])?.[0]?.url ?? null,
                     enPromo: px < p.prix,

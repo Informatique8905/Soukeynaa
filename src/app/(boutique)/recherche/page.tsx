@@ -213,6 +213,9 @@ export default async function RecherchePage({
                       prixAffiche: prix,
                       image: (p.images as ImageJson[])?.[0]?.url ?? null,
                       enPromo: prix < p.prix,
+                      id: p.id,
+                      aVariantes: p.aVariantes,
+                      stock: p.aVariantes ? undefined : p.stock,
                     }}
                   />
                 );

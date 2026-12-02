@@ -99,6 +99,7 @@ export default async function CategoriePage({
                       nom: p.nom,
                       prix: p.prix,
                       stock: p.aVariantes ? undefined : p.stock,
+                      aVariantes: p.aVariantes,
                       prixAffiche: prix,
                       image: (p.images as ImageJson[])?.[0]?.url ?? null,
                       enPromo: prix < p.prix,
