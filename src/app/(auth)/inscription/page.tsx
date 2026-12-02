@@ -1,14 +1,12 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 import { User, Mail, Phone, Lock } from "lucide-react";
 import { ChampAuth, EnTeteAuth } from "@/components/boutique/auth-ui";
 
 export default function PageInscription() {
-  const router = useRouter();
   const [form, setForm] = useState({
     nom: "",
     email: "",
@@ -55,8 +53,9 @@ export default function PageInscription() {
       motDePasse: form.motDePasse,
       redirect: false,
     });
-    router.push("/compte");
-    router.refresh();
+    // Navigation complète : voir connexion — le cache du routeur
+    // conserverait sinon l'état « non connecté ».
+    window.location.assign("/compte");
   }
 
   return (

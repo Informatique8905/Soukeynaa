@@ -1,14 +1,13 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { Mail, Lock, ShieldCheck } from "lucide-react";
 import { ChampAuth, EnTeteAuth } from "@/components/boutique/auth-ui";
 
 function FormulaireConnexion() {
-  const router = useRouter();
   const params = useSearchParams();
   // Anti-open-redirect : seuls les chemins internes sont acceptés —
   // « //evil.com » (URL scheme-relative) et les URL absolues sont rejetés.
@@ -48,8 +47,10 @@ function FormulaireConnexion() {
       );
       return;
     }
-    router.push(callbackUrl);
-    router.refresh();
+    // Navigation complète (pas router.push) : le cache client du routeur
+    // garde la version « non connecté » de l'en-tête/des pages — seul un
+    // rechargement réel garantit l'état connecté partout.
+    window.location.assign(callbackUrl);
   }
 
   return (

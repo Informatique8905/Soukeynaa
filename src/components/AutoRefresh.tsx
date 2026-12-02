@@ -5,12 +5,12 @@ import { useEffect, useRef } from "react";
 
 // Actualisation temps réel : flux SSE /api/etat/stream — le serveur
 // pousse « maj » dès qu'une donnée change, la page se recharge en <1 s.
-// La sonde /api/etat reste en filet de sécurité (toutes les `ms`, min 30 s)
+// La sonde /api/etat reste en filet de sécurité (toutes les `ms`, min 3 s)
 // et au retour sur l'onglet, au cas où le flux serait tombé silencieusement.
 export function AutoRefresh({
   scope,
   actif = true,
-  ms = 15_000,
+  ms = 3_000,
 }: {
   scope: "admin" | "commandes" | "catalogue";
   actif?: boolean;
@@ -58,7 +58,7 @@ export function AutoRefresh({
     };
 
     sonder(); // empreinte initiale — jamais de refresh au montage
-    const t = window.setInterval(sonder, Math.max(ms, 30_000));
+    const t = window.setInterval(sonder, Math.max(ms, 3_000));
     const retourOnglet = () => sonder();
     document.addEventListener("visibilitychange", retourOnglet);
     return () => {
