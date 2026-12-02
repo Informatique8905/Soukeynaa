@@ -6,6 +6,7 @@ import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
+import { signalerChangement } from "@/lib/events";
 import { imageProduitSchema, produitSchema, varianteSchema } from "@/lib/validation";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -140,6 +141,7 @@ export async function creerProduit(formData: FormData) {
   });
   revalidatePath("/admin/produits");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
   redirect("/admin/produits");
 }
 
@@ -261,6 +263,7 @@ export async function modifierProduit(id: number, formData: FormData) {
   });
   revalidatePath("/admin/produits");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
   redirect("/admin/produits");
 }
 
@@ -281,4 +284,5 @@ export async function changerStatutProduit(
   });
   revalidatePath("/admin/produits");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }

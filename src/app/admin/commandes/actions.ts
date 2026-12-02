@@ -65,7 +65,7 @@ export async function changerStatutCommande(
     if (nouveau === "annulee") await restituerStockCommande(tx, id);
     return commande;
   });
-  signalerChangement({ commandeId: id });
+  signalerChangement({ commandeId: id, catalogue: nouveau === "annulee" });
   // Une annulation restitue le stock → cache catalogue périmé
   if (nouveau === "annulee") updateTag("catalogue");
 

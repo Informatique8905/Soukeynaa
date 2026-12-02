@@ -11,7 +11,9 @@ export const dynamic = "force-dynamic";
 // qu'une commande ou un paiement change — l'écran se rafraîchit en <1 s.
 // Filtrage par portée : scope=admin (rôle admin) reçoit tout ;
 // scope=commandes ne reçoit que les événements des commandes du client
-// (session ou cookie signé — même règle de propriété que /api/etat).
+// (session ou cookie signé — même règle de propriété que /api/etat) ;
+// scope=catalogue est public et ne reçoit que les changements de données
+// boutique (produits, stock, catégories, promos, communes, paramètres).
 // Heartbeat 25 s + borne 10 min (le client EventSource reconnecte seul).
 export async function GET(req: Request) {
   // Chaque connexion vit jusqu'à 10 min (listener + heartbeat) : borne
@@ -50,6 +52,11 @@ export async function GET(req: Request) {
       });
       return o?.clientUserId === userId;
     };
+  } else if (scope === "catalogue") {
+    // Public : aucune donnée dans l'événement, juste le signal « maj » —
+    // filtré aux seuls changements catalogue pour ne pas réveiller tous
+    // les visiteurs à chaque commande.
+    concerne = async (e) => e.catalogue === true;
   } else {
     return new Response("scope invalide", { status: 400 });
   }

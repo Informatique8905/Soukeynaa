@@ -210,7 +210,12 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
 
   const reference = commandeCree.reference;
   // Nouvelle commande → flux SSE : admin et client s'actualisent en <1 s
-  signalerChangement({ commandeId: commandeCree.id, clientUserId: userId });
+  // (catalogue : le stock réservé change pour tous les visiteurs)
+  signalerChangement({
+    commandeId: commandeCree.id,
+    clientUserId: userId,
+    catalogue: true,
+  });
   // Stock réservé → le cache catalogue (badges stock, fiches) est périmé
   updateTag("catalogue");
 

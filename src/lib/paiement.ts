@@ -115,8 +115,12 @@ export async function appliquerTransition(
     });
   }
   await journaliser(tx, paiement.id, "transition", `→ ${statutFinal}`);
-  // Différé : la transaction englobante n'est pas encore commitée
-  signalerChangementDiffere({ commandeId: paiement.commandeId });
+  // Différé : la transaction englobante n'est pas encore commitée.
+  // « expire » libère la réservation → données catalogue changées.
+  signalerChangementDiffere({
+    commandeId: paiement.commandeId,
+    catalogue: statutFinal === "expire",
+  });
   return true;
 }
 
@@ -622,6 +626,6 @@ export async function annulerCommandeClient(
     }
     throw e;
   }
-  signalerChangement({ commandeId });
+  signalerChangement({ commandeId, catalogue: true });
   return { ok: true };
 }

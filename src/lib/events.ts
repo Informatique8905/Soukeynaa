@@ -11,6 +11,9 @@ bus.setMaxListeners(300); // plusieurs flux SSE simultanés par instance
 export type Changement = {
   commandeId?: number;
   clientUserId?: number | null;
+  // true = données publiques de la boutique touchées (produit, stock,
+  // catégorie, promotion, commune, paramètres) — portée « catalogue ».
+  catalogue?: boolean;
 };
 
 const EVT = "maj";

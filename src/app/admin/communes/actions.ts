@@ -5,6 +5,7 @@ import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { communeSchema } from "@/lib/validation";
+import { signalerChangement } from "@/lib/events";
 
 export async function modifierCommune(id: number, formData: FormData) {
   await requireAdmin();
@@ -29,6 +30,7 @@ export async function modifierCommune(id: number, formData: FormData) {
   });
   revalidatePath("/admin/communes");
   updateTag("communes");
+  signalerChangement({ catalogue: true });
 }
 
 // Ajout d'une zone de livraison (CDC 11.4) — nom unique (P2002 = doublon)
@@ -56,4 +58,5 @@ export async function creerCommune(formData: FormData) {
   }
   revalidatePath("/admin/communes");
   updateTag("communes");
+  signalerChangement({ catalogue: true });
 }

@@ -12,7 +12,7 @@ export function AutoRefresh({
   actif = true,
   ms = 15_000,
 }: {
-  scope: "admin" | "commandes";
+  scope: "admin" | "commandes" | "catalogue";
   actif?: boolean;
   ms?: number;
 }) {

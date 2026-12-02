@@ -14,6 +14,9 @@ import { autorise, ipClient } from "@/lib/ratelimit";
 // scope=commandes : max(updatedAt) des commandes du client (session ou
 //                   cookie signé invité — même règle de propriété que
 //                   /api/paiement/initier)
+// scope=catalogue : max(updatedAt) produits/variantes/catégories/promos/
+//                   communes/paramètres — public, filet de sécurité du
+//                   flux SSE si celui-ci tombe silencieusement
 export async function GET(req: Request) {
   // Appelée toutes les 5–20 s par onglet ouvert : quota large mais borné
   if (!autorise(`etat:${ipClient(req)}`, 120, 60_000)) {
@@ -61,6 +64,22 @@ export async function GET(req: Request) {
     return NextResponse.json({
       v: `${ord._max.updatedAt?.getTime() ?? 0}:${enAttente}`,
     });
+  }
+
+  if (scope === "catalogue") {
+    const [prod, variante, cat, promo, commune, settings] =
+      await Promise.all([
+        prisma.product.aggregate({ _max: { updatedAt: true } }),
+        prisma.productVariant.aggregate({ _max: { updatedAt: true } }),
+        prisma.category.aggregate({ _max: { updatedAt: true } }),
+        prisma.promotion.aggregate({ _max: { updatedAt: true } }),
+        prisma.commune.aggregate({ _max: { updatedAt: true } }),
+        prisma.settings.aggregate({ _max: { updatedAt: true } }),
+      ]);
+    const v = [prod, variante, cat, promo, commune, settings]
+      .map((r) => r._max.updatedAt?.getTime() ?? 0)
+      .join(":");
+    return NextResponse.json({ v });
   }
 
   return NextResponse.json({ erreur: "scope invalide" }, { status: 400 });

@@ -15,6 +15,7 @@ import { BadgePanier } from "@/components/boutique/BadgePanier";
 import { EnTete } from "@/components/boutique/EnTete";
 import { BannierePromo } from "@/components/boutique/BannierePromo";
 import { TikTokIcon } from "@/components/boutique/TikTokIcon";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { BOUTIQUE } from "@/lib/constants";
 
 const AVANTAGES = [
@@ -66,6 +67,9 @@ export default async function BoutiqueLayout({
       <Splash />
       <MotionRoot />
       <NavProgress />
+      {/* Temps réel : produits/stock/promos poussés par SSE → la page se
+          recharge dès qu'une donnée boutique change (<1 s) */}
+      <AutoRefresh scope="catalogue" />
       {/* Barre d'annonce défilante tout en haut (bordeaux, contraste) :
           disparaît au scroll — l'en-tête collant prend le relais */}
       <div

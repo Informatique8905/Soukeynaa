@@ -47,7 +47,7 @@ export async function GET(req: Request) {
       });
     });
     traitees.push(c.reference);
-    signalerChangement({ commandeId: c.id });
+    signalerChangement({ commandeId: c.id, catalogue: true });
   }
   // Des stocks ont été restitués → cache catalogue périmé
   if (traitees.length > 0) revalidateTag("catalogue", "max");

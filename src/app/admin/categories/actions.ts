@@ -7,6 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
 import { categorieSchema } from "@/lib/validation";
 import { SUGGESTIONS_CATEGORIES } from "@/lib/constants";
+import { signalerChangement } from "@/lib/events";
 
 function revaliderCategories() {
   revalidatePath("/admin/categories");
@@ -14,6 +15,7 @@ function revaliderCategories() {
   revalidatePath("/admin/produits/[id]", "page");
   revalidatePath("/", "layout");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }
 
 async function slugUnique(base: string, exclureId?: number) {

@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
+import { signalerChangement } from "@/lib/events";
 
 // Lecture + validation commune à la création et à la modification
 // (CDC 6.5 : l'admin crée, modifie et arrête les réductions).
@@ -61,6 +62,7 @@ export async function creerPromotion(formData: FormData) {
   });
   revalidatePath("/admin/promotions");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }
 
 export async function modifierPromotion(id: number, formData: FormData) {
@@ -93,6 +95,7 @@ export async function modifierPromotion(id: number, formData: FormData) {
   });
   revalidatePath("/admin/promotions");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }
 
 /** Arrête en une fois toutes les promos arrivées à leur fin mais encore
@@ -114,6 +117,7 @@ export async function arreterTerminees() {
   }
   revalidatePath("/admin/promotions");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }
 
 export async function basculerPromotion(id: number) {
@@ -133,4 +137,5 @@ export async function basculerPromotion(id: number) {
   });
   revalidatePath("/admin/promotions");
   updateTag("catalogue");
+  signalerChangement({ catalogue: true });
 }

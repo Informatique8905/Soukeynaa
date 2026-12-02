@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
+import { signalerChangement } from "@/lib/events";
 import { parametresSchema } from "@/lib/validation";
 import type { Banniere } from "@/lib/settings";
 import type { Prisma } from "@/generated/prisma/client";
@@ -67,6 +68,7 @@ export async function enregistrerParametres(formData: FormData) {
   });
   // Invalide le cache getSettings() — les pages lisent la valeur fraîche
   updateTag("settings");
+  signalerChangement({ catalogue: true });
   revalidatePath("/admin/parametres");
   revalidatePath("/");
 }
