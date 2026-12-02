@@ -26,32 +26,17 @@ export const CATEGORIE_PUBLIQUE = {
   OR: [{ parentId: null }, { parent: { active: true } }],
 };
 
-// L'univers jouets est volontairement absent de l'accueil : il reste
-// accessible par la recherche et sa catégorie, sans occuper les mises en
-// avant éditoriales. La vérification porte aussi sur le parent car les
-// produits peuvent être rangés dans une sous-catégorie de « Jouets ».
-const EXCLUSION_JOUETS = {
-  NOT: {
-    OR: [
-      { nom: { contains: "jouet", mode: "insensitive" as const } },
-      { slug: { contains: "jouet", mode: "insensitive" as const } },
-      { parent: { nom: { contains: "jouet", mode: "insensitive" as const } } },
-      { parent: { slug: { contains: "jouet", mode: "insensitive" as const } } },
-    ],
-  },
-};
-const CATEGORIE_ACCUEIL = { ...CATEGORIE_PUBLIQUE, ...EXCLUSION_JOUETS };
-
-/** Catégories de l'accueil (8 premières). Une catégorie racine n'apparaît
- *  qu'une fois « publiée » par l'admin : active ET (photo dédiée OU au
- *  moins un produit publié — directement ou via une de ses sous-catégories). */
+/** Cartes catégories de l'accueil (8 premières). Une catégorie racine
+ *  n'apparaît qu'une fois « publiée » par l'admin : active ET (photo
+ *  dédiée OU au moins un produit publié — directement ou via une de ses
+ *  sous-catégories). Sans photo, l'image du dernier produit sert de
+ *  secours ; la section entière disparaît tant que rien n'est publié. */
 export const categoriesAccueil = unstable_cache(
   () =>
     getPrisma().category.findMany({
       where: {
         parentId: null,
         active: true,
-        ...EXCLUSION_JOUETS,
         OR: [
           { image: { not: Prisma.DbNull } },
           { produits: { some: { statut: "publie" } } },
@@ -67,20 +52,40 @@ export const categoriesAccueil = unstable_cache(
       },
       orderBy: { ordre: "asc" },
       take: 8,
-      select: { slug: true, nom: true },
+      include: {
+        produits: {
+          where: { statut: "publie" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { images: true },
+        },
+        // Secours : image du produit d'une sous-catégorie quand la
+        // catégorie racine n'a pas de produit direct
+        enfants: {
+          where: { active: true },
+          orderBy: { ordre: "asc" },
+          select: {
+            produits: {
+              where: { statut: "publie" },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { images: true },
+            },
+          },
+        },
+      },
     }),
   ["categories-accueil"],
   CATALOGUE
 );
 
-/** Nouveautés candidates de l'accueil — un peu plus que les 4 affichées
- *  afin de compléter la sélection sans dupliquer les offres du moment. */
+/** Les 4 nouveautés de l'accueil. */
 export const nouveautesAccueil = unstable_cache(
   () =>
     getPrisma().product.findMany({
-      where: { statut: "publie", categorie: CATEGORIE_ACCUEIL },
+      where: { statut: "publie", categorie: CATEGORIE_PUBLIQUE },
       orderBy: { createdAt: "desc" },
-      take: 8,
+      take: 4,
       include: { categorie: { select: { nom: true } } },
     }),
   ["nouveautes-accueil"],
@@ -108,7 +113,7 @@ export const promosAccueil = unstable_cache(
     return prisma.product.findMany({
       where: {
         statut: "publie",
-        categorie: CATEGORIE_ACCUEIL,
+        categorie: CATEGORIE_PUBLIQUE,
         AND: [
           {
             OR: [

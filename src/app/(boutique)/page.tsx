@@ -80,20 +80,26 @@ export default async function Accueil() {
   // Un produit ciblé par une promo dont le prix ne baisse pas réellement
   // (montant > prix, cas limite) ne doit pas figurer dans les offres.
   const cartesPromos = versCartes(promos, actives).filter((c) => c.enPromo);
+  const cartesNouveautes = versCartes(nouveautes, actives).slice(0, 4);
   const idsEnOffre = new Set(cartesPromos.map((p) => p.id));
-  // Une même nouveauté ne doit pas se répéter dans les offres puis dans la
-  // sélection : on pioche d'abord les produits inédits, puis on complète si
-  // le catalogue est trop petit pour remplir les quatre cartes.
-  const nouveautesBrutes = versCartes(nouveautes, actives);
-  const cartesNouveautes = [
-    ...nouveautesBrutes.filter((p) => !idsEnOffre.has(p.id)),
-    ...nouveautesBrutes.filter((p) => idsEnOffre.has(p.id)),
-  ].slice(0, 4);
 
-  // Boutons catégories : « Jouets » est volontairement masqué de l'accueil.
+  // Cartes catégories : photo dédiée en priorité, sinon image du dernier
+  // produit ou d'un produit d'une sous-catégorie (catégories déjà
+  // filtrées : photo ou produit publié quelque part dans la branche)
   const cartesCategories = categories
     .filter((cat) => !/jouet/i.test(`${cat.slug} ${cat.nom}`))
-    .map((cat) => ({ slug: cat.slug, nom: cat.nom }));
+    .map((cat) => ({
+      slug: cat.slug,
+      nom: cat.nom,
+      image:
+        (cat.image as ImageJson | null)?.url ??
+        (cat.produits[0]?.images as ImageJson[] | undefined)?.[0]?.url ??
+        cat.enfants
+          .flatMap((e) => e.produits)
+          .map((p) => (p.images as ImageJson[] | undefined)?.[0]?.url)
+          .find(Boolean) ??
+        null,
+    }));
 
   // Réduction max affichée sur la bannière
   const maxReduc = cartesPromos.reduce(
@@ -197,8 +203,8 @@ export default async function Accueil() {
         </CarrouselBannieres>
       )}
 
-      {/* Entrées par public : repère immédiat sans connaître les noms (CDC 7.2),
-          puis catégories en boutons texte — lecture instantanée, sans icônes */}
+      {/* Entrées par public en boutons texte, puis retour des catégories
+          illustrées de l'ancienne interface — sans icônes décoratives */}
       <nav aria-label="Explorer par public ou catégorie" className="mt-6">
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:flex-wrap md:overflow-visible">
           {ENTREES_PUBLICS.map((entree, index) => (
@@ -213,16 +219,34 @@ export default async function Accueil() {
           ))}
         </div>
         {cartesCategories.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
+          <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
             {cartesCategories.map((cat, index) => (
               <Link
                 key={cat.slug}
                 href={`/categorie/${cat.slug}`}
                 transitionTypes={["nav-forward"]}
                 style={{ animationDelay: `${(index + ENTREES_PUBLICS.length) * 35}ms` }}
-                className="press shrink-0 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-noir shadow-sm ring-1 ring-black/5 transition hover:bg-vert-clair hover:text-vert hover:ring-vert/30 motion-safe:animate-entree"
+                className="press group flex w-[4.8rem] shrink-0 snap-start flex-col items-center gap-2 motion-safe:animate-entree"
               >
-                {cat.nom}
+                <span className="grid size-[4.35rem] place-items-center overflow-hidden rounded-[1.45rem] bg-white p-1.5 shadow-[0_12px_28px_-22px_rgb(23_21_18/0.5)] ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:ring-vert/30">
+                  {cat.image ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={cloud(cat.image, 240) ?? cat.image}
+                      alt={cat.nom}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full rounded-[1rem] object-cover transition duration-500 group-hover:scale-110"
+                    />
+                  ) : (
+                    <span className="grid size-11 place-items-center rounded-[1rem] bg-vert-clair text-lg font-extrabold text-vert">
+                      {cat.nom.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate text-xs font-bold text-noir">
+                  {cat.nom}
+                </span>
               </Link>
             ))}
           </div>
@@ -249,8 +273,8 @@ export default async function Accueil() {
             </Link>
           </div>
           <div className="no-scrollbar mt-4 flex snap-x snap-proximity gap-3 overflow-x-auto pb-3 pt-1">
-            {cartesPromos.map((p, i) => (
-              <DealCard key={p.slug} p={p} categorie={promos[i]?.categorie.nom} />
+            {cartesPromos.map((p) => (
+              <DealCard key={p.slug} p={p} categorie={p.categorie ?? undefined} />
             ))}
           </div>
         </section>
