@@ -13,5 +13,9 @@ export default defineConfig({
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Shadow DB dédiée (créée avec TEMPLATE template0) — la template1
+    // de `prisma dev` contient le schéma de l'app, un clonage implicite
+    // y rejouerait les migrations sur des objets déjà existants.
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });
