@@ -2,10 +2,12 @@ import Link from "next/link";
 import { EtatVide } from "@/components/motion/EtatVide";
 import { getPrisma } from "@/lib/db";
 import { CATEGORIE_PUBLIQUE } from "@/lib/catalogue";
-import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
+import { prixAvecPromos, ciblesPromos, promotionsActives } from "@/lib/pricing";
+import type { Prisma } from "@/generated/prisma/client";
 import { UNIVERSES, type Universe } from "@/lib/constants";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { BarreRecherche } from "@/components/boutique/BarreRecherche";
+import { CompteRebours } from "@/components/boutique/CompteRebours";
 
 export const metadata = { title: "Recherche" };
 
@@ -41,6 +43,22 @@ export default async function RecherchePage({
   const prisma = getPrisma();
 
   const promos = await promotionsActives();
+  // Le filtre « En promotion » couvre le prixReduit ET les promos datées
+  // (produits ou catégories ciblés) — même périmètre que l'accueil.
+  const cibles = ciblesPromos(promos);
+  const filtrePromo: Prisma.ProductWhereInput[] = [
+    { prixReduit: { not: null } },
+    ...(cibles.produitIds.length ? [{ id: { in: cibles.produitIds } }] : []),
+    ...(cibles.categorieIds.length
+      ? [{ categorieId: { in: cibles.categorieIds } }]
+      : []),
+    ...cibles.categorieIds.map((id) => ({
+      caracteristiques: {
+        path: ["categoriesSupp"],
+        array_contains: [id],
+      },
+    })),
+  ];
   // Catégories dont le nom correspond au terme : un produit rangé en
   // catégorie secondaire « Robes » doit sortir quand on tape « robe »
   const catsTerme = terme
@@ -77,7 +95,7 @@ export default async function RecherchePage({
             statut: "publie",
             categorie: CATEGORIE_PUBLIQUE,
             ...(univers ? { univers: { in: PUBLICS_FILTRE[univers] } } : {}),
-            ...(enPromo ? { prixReduit: { not: null } } : {}),
+            ...(enPromo ? { AND: [{ OR: filtrePromo }] } : {}),
             ...(terme
               ? {
                   OR: [
@@ -152,6 +170,26 @@ export default async function RecherchePage({
           );
         })}
       </div>
+
+      {/* Promos en cours : nom + compte à rebours — le client voit
+          quelles campagnes tournent et quand elles finissent */}
+      {enPromo && promos.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {promos.map((p) => (
+            <span
+              key={p.id}
+              className="inline-flex items-center gap-1.5 rounded-full bg-vert-clair px-3 py-1.5 text-xs font-semibold text-vert-fonce ring-1 ring-vert/20"
+            >
+              {p.nom}
+              <CompteRebours
+                fin={p.fin.toISOString()}
+                prefixe="· fin dans"
+                className="text-vert"
+              />
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Résultats */}
       {terme || enPromo || univers ? (

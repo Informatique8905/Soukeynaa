@@ -5,7 +5,7 @@ import {
   nouveautesAccueil,
   promosAccueil,
 } from "@/lib/catalogue";
-import { prixAvecPromos, promotionsActives, type PromoActive } from "@/lib/pricing";
+import { prixAvecPromos, promoDe, promotionsActives, type PromoActive } from "@/lib/pricing";
 import { bannieresDe, getSettings } from "@/lib/settings";
 import { cloud } from "@/lib/image";
 import { auth } from "@/auth";
@@ -37,6 +37,7 @@ function versCartes(
 ): CarteProduit[] {
   return produits.map((p) => {
     const prix = prixAvecPromos(p, promos);
+    const promo = promoDe(p, promos);
     return {
       id: p.id,
       slug: p.slug,
@@ -46,6 +47,8 @@ function versCartes(
       prixAffiche: prix,
       image: (p.images as ImageJson[])?.[0]?.url ?? null,
       enPromo: prix < p.prix,
+      finPromo: promo?.fin.toISOString() ?? null,
+      nomPromo: promo?.nom ?? null,
     };
   });
 }
@@ -63,7 +66,9 @@ export default async function Accueil() {
 
   const prenom = session?.user?.name?.split(" ")[0] ?? null;
 
-  const cartesPromos = versCartes(promos, actives);
+  // Un produit ciblé par une promo dont le prix ne baisse pas réellement
+  // (montant > prix, cas limite) ne doit pas figurer dans les offres.
+  const cartesPromos = versCartes(promos, actives).filter((c) => c.enPromo);
   const cartesNouveautes = versCartes(nouveautes, actives);
 
   // Cartes catégories : photo dédiée en priorité, sinon image du dernier
@@ -91,6 +96,13 @@ export default async function Accueil() {
     0
   );
   const visuelPromo = cartesPromos.find((p) => p.image)?.image ?? null;
+
+  // Compte à rebours du héros : la fin de promo la plus proche
+  const finPromoProche =
+    cartesPromos
+      .map((c) => c.finPromo)
+      .filter((f): f is string => Boolean(f))
+      .sort()[0] ?? null;
 
   // Bannières administrables (CDC 7.1)
   const bannieres = bannieresDe(settings ?? { bannieres: [] });
@@ -199,6 +211,7 @@ export default async function Accueil() {
           <HeroPromo
           reduction={maxReduc}
           visuel={visuelPromo ? (cloud(visuelPromo, 360) ?? visuelPromo) : null}
+          finPromo={finPromoProche}
           />
         </div>
       )}

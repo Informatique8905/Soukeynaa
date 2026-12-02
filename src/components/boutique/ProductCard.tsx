@@ -12,6 +12,10 @@ export interface CarteProduit {
   prixAffiche: number;
   image: string | null;
   enPromo: boolean;
+  /** Fin de la promo la plus proche (ISO) — affiche un compte à rebours. */
+  finPromo?: string | null;
+  /** Nom de la promo appliquée (badge carte offre / fiche produit). */
+  nomPromo?: string | null;
   /** Stock réel (articles sans variantes). undefined = pas d'affichage stock. */
   stock?: number;
 }

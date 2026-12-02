@@ -93,17 +93,50 @@ export const nouveautesAccueil = unstable_cache(
 
 /** Produits en prix réduit de l'accueil (bannière + strip promos). */
 export const promosAccueil = unstable_cache(
-  () =>
-    getPrisma().product.findMany({
+  async () => {
+    const prisma = getPrisma();
+    const now = new Date();
+    // Produits en prixReduit OU ciblés par une promotion en cours
+    // (directement, via leur catégorie ou une catégorie secondaire) —
+    // sinon une promo datée serait invisible sur l'accueil.
+    const promos = await prisma.promotion.findMany({
+      where: { active: true, debut: { lte: now }, fin: { gte: now } },
+      select: { portee: true, produitIds: true, categorieIds: true },
+    });
+    const produitIds = promos
+      .filter((p) => p.portee === "produits")
+      .flatMap((p) => p.produitIds);
+    const categorieIds = promos
+      .filter((p) => p.portee === "categories")
+      .flatMap((p) => p.categorieIds);
+    return prisma.product.findMany({
       where: {
         statut: "publie",
-        prixReduit: { not: null },
         categorie: CATEGORIE_PUBLIQUE,
+        AND: [
+          {
+            OR: [
+              { prixReduit: { not: null } },
+              ...(produitIds.length ? [{ id: { in: produitIds } }] : []),
+              ...(categorieIds.length
+                ? [{ categorieId: { in: categorieIds } }]
+                : []),
+              // Catégories secondaires (caracteristiques.categoriesSupp)
+              ...categorieIds.map((id) => ({
+                caracteristiques: {
+                  path: ["categoriesSupp"],
+                  array_contains: [id],
+                },
+              })),
+            ],
+          },
+        ],
       },
       orderBy: { updatedAt: "desc" },
       take: 20,
       include: { categorie: { select: { nom: true } } },
-    }),
+    });
+  },
   ["promos-accueil"],
   CATALOGUE
 );
