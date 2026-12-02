@@ -9,7 +9,7 @@ export default async function NouveauProduit() {
   const categories = await prisma.category.findMany({
     where: { active: true },
     orderBy: [{ parentId: "asc" }, { ordre: "asc" }, { nom: "asc" }],
-    select: { id: true, nom: true, parentId: true },
+    select: { id: true, nom: true, parentId: true, univers: true },
   });
 
   return (

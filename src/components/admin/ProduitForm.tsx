@@ -20,6 +20,7 @@ interface Categorie {
   id: number;
   nom: string;
   parentId: number | null;
+  univers: string;
 }
 
 interface Variante {
@@ -44,6 +45,7 @@ export interface ProduitInitial {
   prix: number;
   prixReduit?: number | null;
   categorieId: number;
+  categoriesSupp?: number[];
   univers?: string;
   images: ImageProduit[];
   aVariantes: boolean;
@@ -84,6 +86,18 @@ export function ProduitForm({
   const compteurVariante = useRef(initial?.variantes?.length ?? 0);
   const [images, setImages] = useState<ImageProduit[]>(initial?.images ?? []);
   const [erreur, setErreur] = useState("");
+  // Le public pilote la liste des catégories proposées : seules celles
+  // du public choisi sont affichées (indexation cohérente côté boutique).
+  const [univers, setUnivers] = useState(initial?.univers ?? "femmes");
+  const categoriesDuPublic = categories.filter((c) => c.univers === univers);
+  // Catégorie principale suivie en state : les secondaires proposées
+  // excluent la principale (pas de double rangement)
+  const [categorieSel, setCategorieSel] = useState<number | "">(
+    initial?.categorieId ?? ""
+  );
+  const [suppSel, setSuppSel] = useState<number[]>(
+    initial?.categoriesSupp ?? []
+  );
 
   function ajouterVariante() {
     compteurVariante.current += 1;
@@ -295,7 +309,11 @@ export function ProduitForm({
                       name="univers"
                       value={p.value}
                       required
-                      defaultChecked={(initial?.univers ?? "femmes") === p.value}
+                      checked={univers === p.value}
+                      onChange={() => {
+                        setUnivers(p.value);
+                        setCategorieSel("");
+                      }}
                       className="peer sr-only"
                     />
                     <span className="block rounded-lg border border-border px-3 py-2 text-center text-sm font-semibold text-muted-foreground transition peer-checked:border-vert peer-checked:bg-vert-clair peer-checked:text-vert-fonce">
@@ -305,16 +323,24 @@ export function ProduitForm({
                 ))}
               </div>
             </Champ>
-            <Champ label="Catégorie *">
+            <Champ
+              label="Catégorie *"
+              aide={`Catégories du public « ${PUBLICS.find((p) => p.value === univers)?.label} »`}
+            >
+              {/* key : changer de public réinitialise le choix */}
               <select
+                key={univers}
                 name="categorie"
                 required
+                onChange={(e) =>
+                  setCategorieSel(Number(e.target.value) || "")
+                }
                 defaultValue={initial?.categorieId}
-                disabled={categories.length === 0}
+                disabled={categoriesDuPublic.length === 0}
                 className={champ}
               >
                 <option value="">Choisir une catégorie</option>
-                {categories.map((c) => (
+                {categoriesDuPublic.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.parentId ? "\u00a0\u00a0\u00a0\u00a0" : ""}
                     {c.nom}
@@ -322,12 +348,46 @@ export function ProduitForm({
                 ))}
               </select>
             </Champ>
-            {categories.length === 0 && (
-              <Alerte ton="alerte" titre="Aucune catégorie active">
+            {categoriesDuPublic.filter((c) => c.id !== categorieSel).length > 0 && (
+              <Champ
+                label="Catégories secondaires"
+                aide="Optionnel — le produit apparaîtra aussi dans ces catégories (page, recherche, promos)"
+              >
+                <div className="max-h-44 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
+                  {categoriesDuPublic
+                    .filter((c) => c.id !== categorieSel)
+                    .map((c) => (
+                      <CaseLibellee
+                        key={c.id}
+                        name="categoriesSupp"
+                        value={c.id}
+                        checked={suppSel.includes(c.id)}
+                        onChange={(e) =>
+                          setSuppSel(
+                            e.target.checked
+                              ? [...suppSel, c.id]
+                              : suppSel.filter((x) => x !== c.id)
+                          )
+                        }
+                        className="w-full rounded px-2 py-1.5 hover:bg-vert-clair/50"
+                      >
+                        <span className={c.parentId ? "pl-4 font-normal" : "font-semibold"}>
+                          {c.nom}
+                        </span>
+                      </CaseLibellee>
+                    ))}
+                </div>
+              </Champ>
+            )}
+            {categoriesDuPublic.length === 0 && (
+              <Alerte
+                ton="alerte"
+                titre={`Aucune catégorie pour « ${PUBLICS.find((p) => p.value === univers)?.label} »`}
+              >
                 <Link href="/admin/categories" className={lien}>
-                  Créez une catégorie
+                  Créez ou activez une catégorie
                 </Link>{" "}
-                puis revenez créer le produit.
+                pour ce public (suggestions prêtes à l&apos;emploi), puis revenez.
               </Alerte>
             )}
           </div>

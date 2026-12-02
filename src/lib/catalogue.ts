@@ -97,8 +97,21 @@ export const pageCategorie = unstable_cache(
     });
     const catIds = [categorie.id, ...enfants.map((e) => e.id)];
 
+    // Catégorie principale OU secondaire : un produit rangé dans deux
+    // catégories apparaît sur la page de chacune
     const produits = await prisma.product.findMany({
-      where: { statut: "publie", categorieId: { in: catIds } },
+      where: {
+        statut: "publie",
+        OR: [
+          { categorieId: { in: catIds } },
+          ...catIds.map((id) => ({
+            caracteristiques: {
+              path: ["categoriesSupp"],
+              array_contains: [id],
+            },
+          })),
+        ],
+      },
       orderBy: { createdAt: "desc" },
     });
     return { categorie, enfants, produits };
@@ -133,9 +146,17 @@ export const similairesProduit = unstable_cache(
     getPrisma().product.findMany({
       where: {
         statut: "publie",
-        categorieId,
         categorie: CATEGORIE_PUBLIQUE,
         id: { not: produitId },
+        OR: [
+          { categorieId },
+          {
+            caracteristiques: {
+              path: ["categoriesSupp"],
+              array_contains: [categorieId],
+            },
+          },
+        ],
       },
       orderBy: { createdAt: "desc" },
       take: 12,

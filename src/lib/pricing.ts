@@ -27,6 +27,24 @@ const promosActivesCache = unstable_cache(
   { tags: ["catalogue"], revalidate: 300 }
 );
 
+// Catégories du produit : principale + secondaires (stockées dans
+// caracteristiques.categoriesSupp). Une promo « par catégorie »
+// s'applique dès que l'une d'elles est ciblée.
+export function categoriesDe(produit: {
+  categorieId: number;
+  caracteristiques?: unknown;
+}): number[] {
+  const supp = (
+    produit.caracteristiques as { categoriesSupp?: unknown } | null
+  )?.categoriesSupp;
+  return [
+    produit.categorieId,
+    ...(Array.isArray(supp)
+      ? supp.filter((x): x is number => typeof x === "number")
+      : []),
+  ];
+}
+
 // Prix effectif TOUJOURS recalculé côté serveur (CDC 6.6)
 // Ordre : prixReduit variante > prixReduit produit > meilleure promotion active
 export async function prixEffectif(
@@ -44,7 +62,8 @@ export async function prixEffectif(
   const applicables = promos.filter(
     (p) =>
       (p.portee === "produits" && p.produitIds.includes(produit.id)) ||
-      (p.portee === "categories" && p.categorieIds.includes(produit.categorieId))
+      (p.portee === "categories" &&
+        categoriesDe(produit).some((c) => p.categorieIds.includes(c)))
   );
 
   let meilleur = base;
@@ -85,6 +104,7 @@ export function prixAvecPromos(
     prix: number;
     prixReduit: number | null;
     categorieId: number;
+    caracteristiques?: unknown;
   },
   promos: PromoActive[],
   variante?: { prixReduit: number | null } | null
@@ -96,7 +116,8 @@ export function prixAvecPromos(
   for (const p of promos) {
     const concerne =
       (p.portee === "produits" && p.produitIds.includes(produit.id)) ||
-      (p.portee === "categories" && p.categorieIds.includes(produit.categorieId));
+      (p.portee === "categories" &&
+        categoriesDe(produit).some((c) => p.categorieIds.includes(c)));
     if (!concerne) continue;
     const reduit =
       p.type === "pourcentage"
