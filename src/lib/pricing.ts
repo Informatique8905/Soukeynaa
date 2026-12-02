@@ -86,7 +86,15 @@ export type PromoActive = Awaited<ReturnType<typeof promotionsActives>>[number];
 
 /** Toutes les promotions en cours — une seule requête à réutiliser pour toute la page. */
 export async function promotionsActives(db?: Db) {
-  if (!db) return promosActivesCache();
+  if (!db) {
+    const promos = await promosActivesCache();
+    // unstable_cache  JSON ： fin  ISO 
+    // Date —— ， p.fin.toISOString() 。
+    return promos.map((p) => ({
+      ...p,
+      fin: new Date(p.fin as unknown as string),
+    }));
+  }
   const now = new Date();
   return db.promotion.findMany({
     where: { active: true, debut: { lte: now }, fin: { gte: now } },
