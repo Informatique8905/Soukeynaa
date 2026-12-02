@@ -5,9 +5,20 @@ import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
-import { categorieSchema } from "@/lib/validation";
+import { categorieSchema, imageProduitSchema } from "@/lib/validation";
 import { SUGGESTIONS_CATEGORIES } from "@/lib/constants";
 import { signalerChangement } from "@/lib/events";
+import { Prisma } from "@/generated/prisma/client";
+
+/** Photo de catégorie depuis un champ caché JSON : absent → inchangée,
+ *  ""/"null" → retirée, sinon validée (upload signé Cloudinary). */
+function lireImage(formData: FormData) {
+  const brut = formData.get("image");
+  if (brut == null) return undefined;
+  const s = String(brut).trim();
+  if (!s || s === "null") return Prisma.DbNull;
+  return imageProduitSchema.parse(JSON.parse(s)) as Prisma.InputJsonValue;
+}
 
 function revaliderCategories() {
   revalidatePath("/admin/categories");
@@ -56,6 +67,7 @@ export async function creerCategorie(formData: FormData) {
     univers = p.univers;
   }
 
+  const image = lireImage(formData);
   const cat = await prisma.category.create({
     data: {
       nom,
@@ -64,6 +76,7 @@ export async function creerCategorie(formData: FormData) {
       parentId: parent,
       ordre,
       active,
+      ...(image !== undefined ? { image } : {}),
     },
   });
   await logAudit({
@@ -142,6 +155,7 @@ export async function modifierCategorie(id: number, formData: FormData) {
     univers = p.univers;
   }
 
+  const image = lireImage(formData);
   await prisma.category.update({
     where: { id },
     data: {
@@ -151,6 +165,7 @@ export async function modifierCategorie(id: number, formData: FormData) {
       parentId: parent,
       ordre,
       active,
+      ...(image !== undefined ? { image } : {}),
     },
   });
   await logAudit({
@@ -236,6 +251,25 @@ export async function supprimerCategorie(id: number) {
     entiteType: "Category",
     entiteId: id,
     avant: { nom: cat.nom },
+  });
+  revaliderCategories();
+}
+
+/** Photo illustrant la catégorie sur l'accueil (CDC 4.6) — null la
+ *  retire. Validée côté serveur, l'objet vient du composant d'upload. */
+export async function definirPhotoCategorie(id: number, image: unknown) {
+  await requireAdmin();
+  const prisma = getPrisma();
+  const parsed = imageProduitSchema.nullable().parse(image ?? null);
+  await prisma.category.update({
+    where: { id },
+    data: { image: parsed ?? Prisma.DbNull },
+  });
+  await logAudit({
+    action: parsed ? "categorie.photo" : "categorie.photo_retiree",
+    entiteType: "Category",
+    entiteId: id,
+    apres: { image: parsed ? "definie" : null },
   });
   revaliderCategories();
 }

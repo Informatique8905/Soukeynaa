@@ -11,6 +11,7 @@ import {
   supprimerCategorie,
 } from "./actions";
 import { SelectPublic } from "./SelectPublic";
+import { PhotoCategorie, type PhotoCat } from "./PhotoCategorie";
 import {
   BoutonSupprimerCategorie,
   ModifierCategorie,
@@ -173,6 +174,12 @@ export default async function PageCategories() {
               {c._count.produits} produit(s)
             </Link>
           </p>
+          <div className="mt-2">
+            <PhotoCategorie
+              id={c.id}
+              image={c.image as unknown as PhotoCat | null}
+            />
+          </div>
         </div>
         {etat(c.active)}
       </div>
@@ -199,6 +206,12 @@ export default async function PageCategories() {
         </span>
       </td>
       <td>
+        <PhotoCategorie
+          id={c.id}
+          image={c.image as unknown as PhotoCat | null}
+        />
+      </td>
+      <td>
         <SelectPublic
           univers={c.univers}
           estEnfant={c.parentId != null}
@@ -223,7 +236,7 @@ export default async function PageCategories() {
     <div className="flex flex-col gap-6">
       <EnTetePage
         titre="Catégories"
-        description="Organisez le catalogue par catégories et sous-catégories."
+        description="Organisez le catalogue par catégories et sous-catégories. Une catégorie racine active s'affiche sur l'accueil dès qu'elle a une photo ou des produits publiés."
       />
 
       <Panneau titre="Nouvelle catégorie">
@@ -338,6 +351,7 @@ export default async function PageCategories() {
               <thead>
                 <tr>
                   <th>Nom</th>
+                  <th>Photo</th>
                   <th>Public</th>
                   <th>Parent</th>
                   <th className="num">Produits</th>
@@ -349,7 +363,7 @@ export default async function PageCategories() {
                 <tbody key={g.univers}>
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="bg-muted/60 py-2 text-xs font-bold uppercase tracking-wider text-vert-fonce"
                     >
                       {UNIVERS_LABELS[g.univers]} · {g.liste.length} catégorie

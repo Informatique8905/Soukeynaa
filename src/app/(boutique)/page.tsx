@@ -66,13 +66,14 @@ export default async function Accueil() {
   const cartesPromos = versCartes(promos, actives);
   const cartesNouveautes = versCartes(nouveautes, actives);
 
-  // Cartes catégories : image du dernier produit illustré, sinon
-  // celle d'un produit d'une sous-catégorie (catégories déjà filtrées :
-  // au moins un produit publié quelque part dans la branche)
+  // Cartes catégories : photo dédiée en priorité, sinon image du dernier
+  // produit ou d'un produit d'une sous-catégorie (catégories déjà
+  // filtrées : photo ou produit publié quelque part dans la branche)
   const cartesCategories = categories.map((cat) => ({
     slug: cat.slug,
     nom: cat.nom,
     image:
+      (cat.image as ImageJson | null)?.url ??
       (cat.produits[0]?.images as ImageJson[] | undefined)?.[0]?.url ??
       cat.enfants
         .flatMap((e) => e.produits)

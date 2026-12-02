@@ -150,6 +150,9 @@ model Category {
   enfants  Category[] @relation("ArbreCategories")
   ordre    Int       @default(0)
   active   Boolean   @default(true)
+  // Photo de la catégorie ({publicId, url, alt, ordre}) — affichée sur
+  // l'accueil dès que la catégorie est publiée, avant même le 1er produit
+  image    Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

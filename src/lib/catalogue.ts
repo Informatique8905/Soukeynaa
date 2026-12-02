@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { getPrisma } from "@/lib/db";
+import { Prisma } from "@/generated/prisma/client";
 
 // Lectures catalogue cachées entre requêtes — l'accueil, les catégories
 // et les fiches produit refont auparavant les mêmes requêtes à chaque
@@ -25,10 +26,11 @@ export const CATEGORIE_PUBLIQUE = {
   OR: [{ parentId: null }, { parent: { active: true } }],
 };
 
-/** Cartes catégories de l'accueil (8 premières + image du dernier produit).
- *  Une catégorie n'apparaît que si elle contient au moins un produit
- *  publié — directement ou via une de ses sous-catégories : pas de carte
- *  vide, et la section entière disparaît tant que rien n'est publié. */
+/** Cartes catégories de l'accueil (8 premières). Une catégorie racine
+ *  n'apparaît qu'une fois « publiée » par l'admin : active ET (photo
+ *  dédiée OU au moins un produit publié — directement ou via une de ses
+ *  sous-catégories). Sans photo, l'image du dernier produit sert de
+ *  secours ; la section entière disparaît tant que rien n'est publié. */
 export const categoriesAccueil = unstable_cache(
   () =>
     getPrisma().category.findMany({
@@ -36,6 +38,7 @@ export const categoriesAccueil = unstable_cache(
         parentId: null,
         active: true,
         OR: [
+          { image: { not: Prisma.DbNull } },
           { produits: { some: { statut: "publie" } } },
           {
             enfants: {
