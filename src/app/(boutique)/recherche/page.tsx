@@ -51,7 +51,27 @@ export default async function RecherchePage({
     ...(cibles.categorieIds.length
       ? [{ categorieId: { in: cibles.categorieIds } }]
       : []),
+    ...cibles.categorieIds.map((id) => ({
+      caracteristiques: {
+        path: ["categoriesSupp"],
+        array_contains: [id],
+      },
+    })),
   ];
+  // Catégories dont le nom correspond au terme : un produit rangé en
+  // catégorie secondaire « Robes » doit sortir quand on tape « robe »
+  const catsTerme = terme
+    ? await prisma.category.findMany({
+        where: {
+          active: true,
+          OR: [
+            { nom: { contains: terme, mode: "insensitive" } },
+            { parent: { nom: { contains: terme, mode: "insensitive" } } },
+          ],
+        },
+        select: { id: true },
+      })
+    : [];
   // Catégories proposées quand rien n'a encore été tapé : autre
   // porte d'entrée pour qui ne connaî pas les noms d'articles.
   const catVisites =
@@ -81,6 +101,12 @@ export default async function RecherchePage({
                     { description: { contains: terme, mode: "insensitive" } },
                     { categorie: { nom: { contains: terme, mode: "insensitive" } } },
                     { categorie: { parent: { nom: { contains: terme, mode: "insensitive" } } } },
+                    ...catsTerme.map((c) => ({
+                      caracteristiques: {
+                        path: ["categoriesSupp"],
+                        array_contains: [c.id],
+                      },
+                    })),
                     { variantes: { some: { couleur: { contains: terme, mode: "insensitive" } } } },
                   ],
                 }

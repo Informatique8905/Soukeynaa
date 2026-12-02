@@ -45,6 +45,7 @@ export interface ProduitInitial {
   prix: number;
   prixReduit?: number | null;
   categorieId: number;
+  categoriesSupp?: number[];
   univers?: string;
   images: ImageProduit[];
   aVariantes: boolean;
@@ -89,6 +90,14 @@ export function ProduitForm({
   // du public choisi sont affichées (indexation cohérente côté boutique).
   const [univers, setUnivers] = useState(initial?.univers ?? "femmes");
   const categoriesDuPublic = categories.filter((c) => c.univers === univers);
+  // Catégorie principale suivie en state : les secondaires proposées
+  // excluent la principale (pas de double rangement)
+  const [categorieSel, setCategorieSel] = useState<number | "">(
+    initial?.categorieId ?? ""
+  );
+  const [suppSel, setSuppSel] = useState<number[]>(
+    initial?.categoriesSupp ?? []
+  );
 
   function ajouterVariante() {
     compteurVariante.current += 1;
@@ -301,7 +310,10 @@ export function ProduitForm({
                       value={p.value}
                       required
                       checked={univers === p.value}
-                      onChange={() => setUnivers(p.value)}
+                      onChange={() => {
+                        setUnivers(p.value);
+                        setCategorieSel("");
+                      }}
                       className="peer sr-only"
                     />
                     <span className="block rounded-lg border border-border px-3 py-2 text-center text-sm font-semibold text-muted-foreground transition peer-checked:border-vert peer-checked:bg-vert-clair peer-checked:text-vert-fonce">
@@ -320,6 +332,9 @@ export function ProduitForm({
                 key={univers}
                 name="categorie"
                 required
+                onChange={(e) =>
+                  setCategorieSel(Number(e.target.value) || "")
+                }
                 defaultValue={initial?.categorieId}
                 disabled={categoriesDuPublic.length === 0}
                 className={champ}
@@ -333,6 +348,37 @@ export function ProduitForm({
                 ))}
               </select>
             </Champ>
+            {categoriesDuPublic.filter((c) => c.id !== categorieSel).length > 0 && (
+              <Champ
+                label="Catégories secondaires"
+                aide="Optionnel — le produit apparaîtra aussi dans ces catégories (page, recherche, promos)"
+              >
+                <div className="max-h-44 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1.5">
+                  {categoriesDuPublic
+                    .filter((c) => c.id !== categorieSel)
+                    .map((c) => (
+                      <CaseLibellee
+                        key={c.id}
+                        name="categoriesSupp"
+                        value={c.id}
+                        checked={suppSel.includes(c.id)}
+                        onChange={(e) =>
+                          setSuppSel(
+                            e.target.checked
+                              ? [...suppSel, c.id]
+                              : suppSel.filter((x) => x !== c.id)
+                          )
+                        }
+                        className="w-full rounded px-2 py-1.5 hover:bg-vert-clair/50"
+                      >
+                        <span className={c.parentId ? "pl-4 font-normal" : "font-semibold"}>
+                          {c.nom}
+                        </span>
+                      </CaseLibellee>
+                    ))}
+                </div>
+              </Champ>
+            )}
             {categoriesDuPublic.length === 0 && (
               <Alerte
                 ton="alerte"

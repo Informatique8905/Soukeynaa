@@ -39,6 +39,10 @@ export default async function ModifierProduit({
     prix: produit.prix,
     prixReduit: produit.prixReduit,
     categorieId: produit.categorieId,
+    categoriesSupp:
+      ((
+        produit.caracteristiques as { categoriesSupp?: number[] } | null
+      )?.categoriesSupp ?? []) as number[],
     univers: produit.univers,
     images: produit.images as unknown as ImageJson[],
     aVariantes: produit.aVariantes,

@@ -46,6 +46,7 @@ export const produitSchema = z
     prix: z.number().int().min(0),
     prixReduit: z.number().int().min(0).optional(),
     categorie: id,
+    categoriesSupp: z.array(id).max(12).default([]),
     univers: z.enum(UNIVERSES).default("femmes"),
     aVariantes: z.boolean().default(false),
     variantes: z.array(varianteSchema).default([]),
