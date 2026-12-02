@@ -11,7 +11,12 @@ export function RechercheCommande() {
   function voir(e: React.FormEvent) {
     e.preventDefault();
     const r = ref.trim().toUpperCase();
-    if (r) router.push(`/commande/${encodeURIComponent(r)}`);
+    if (r) {
+      window.dispatchEvent(new Event("soukeyna:navigation"));
+      router.push(`/commande/${encodeURIComponent(r)}`, {
+        transitionTypes: ["nav-forward"],
+      });
+    }
   }
 
   return (

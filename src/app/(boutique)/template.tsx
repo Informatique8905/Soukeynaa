@@ -9,12 +9,14 @@ export default function Template({ children }: { children: React.ReactNode }) {
       enter={{
         "nav-forward": "nav-forward",
         "nav-back": "nav-back",
-        default: "none",
+        "nav-inline": "page-douce",
+        default: "page-douce",
       }}
       exit={{
         "nav-forward": "nav-forward",
         "nav-back": "nav-back",
-        default: "none",
+        "nav-inline": "page-douce",
+        default: "page-douce",
       }}
       default="none"
     >

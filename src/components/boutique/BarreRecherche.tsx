@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Search, Tag, History, X } from "lucide-react";
 
 const CLE_RECH = "soukeyna_rech";
@@ -40,6 +41,8 @@ export function BarreRecherche({
   /** Version étroite pour la rangée d'en-tête des pages de liste. */
   compact?: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [terme, setTerme] = useState(initial);
   const [sugg, setSugg] = useState<Suggestions | null>(null);
   const [recentes, setRecentes] = useState<string[]>([]);
@@ -96,7 +99,25 @@ export function BarreRecherche({
       className={`group relative${compact ? "" : " mt-4"}`}
       autoComplete="off"
       role="search"
-      onSubmit={() => memoriserRecherche(terme)}
+      onSubmit={(e) => {
+        e.preventDefault();
+        memoriserRecherche(terme);
+        setOuvert(false);
+        const params = new URLSearchParams();
+        const t = terme.trim();
+        if (t) params.set("q", t);
+        if (enPromo) params.set("promo", "1");
+        const qs = params.toString();
+        const cible = qs ? `/recherche?${qs}` : "/recherche";
+        // Relancer exactement la même recherche ne doit pas laisser la barre
+        // de progression attendre une navigation qui n'aura jamais lieu.
+        if (cible !== `${pathname}${window.location.search}`) {
+          window.dispatchEvent(new Event("soukeyna:navigation"));
+          router.push(cible, {
+            transitionTypes: [pathname === "/recherche" ? "nav-inline" : "nav-forward"],
+          });
+        }
+      }}
     >
       {enPromo && <input type="hidden" name="promo" value="1" />}
       <input

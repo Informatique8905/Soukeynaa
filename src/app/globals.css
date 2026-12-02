@@ -464,10 +464,23 @@ label {
 
 /* Transition de page (React ViewTransition) : fondu croisé court et
    nerveux — la nouvelle page paraît « instantanée » au clic */
+::view-transition {
+  pointer-events: none;
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.22s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Navigation sans type explicite, ou raffinement de liste (`nav-inline`) :
+   simple fondu croisé — pas de glissé, car l'utilisateur ne change pas de
+   niveau dans l'arborescence, il précise seulement ce qu'il regarde. */
+::view-transition-old(.page-douce) {
+  animation: 120ms ease-in both vt-fondu reverse;
+}
+::view-transition-new(.page-douce) {
+  animation: 180ms ease-out 80ms both vt-fondu;
 }
 
 /* Navigation directionnelle : les liens transitionTypes=['nav-forward']
@@ -542,10 +555,11 @@ label {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(.morph),
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
   .zoom-scroll img,
   .shine::after,

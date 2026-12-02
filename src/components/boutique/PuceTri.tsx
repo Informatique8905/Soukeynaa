@@ -22,7 +22,10 @@ export function PuceTri({ tri }: { tri: string }) {
     if (valeur) p.set("tri", valeur);
     else p.delete("tri");
     const qs = p.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    window.dispatchEvent(new Event("soukeyna:navigation"));
+    router.push(qs ? `${pathname}?${qs}` : pathname, {
+      transitionTypes: ["nav-inline"],
+    });
   }
 
   return (

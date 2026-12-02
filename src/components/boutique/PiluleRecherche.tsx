@@ -22,6 +22,7 @@ export function PiluleRecherche({ exemples }: { exemples: string[] }) {
     <div className="mt-4 flex items-center gap-2.5 motion-safe:animate-entree [animation-delay:60ms]">
       <Link
         href="/recherche"
+        transitionTypes={["nav-forward"]}
         className="press group flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white py-3.5 pl-4 pr-3 text-sm text-gris-fonce shadow-[0_10px_28px_-20px_rgb(23_21_18/0.35)] ring-1 ring-black/5 hover:ring-vert/40"
       >
         <span className="relative flex-1 overflow-hidden">
@@ -44,6 +45,7 @@ export function PiluleRecherche({ exemples }: { exemples: string[] }) {
       </Link>
       <Link
         href="/recherche"
+        transitionTypes={["nav-forward"]}
         aria-label="Ouvrir les filtres de recherche"
         className="press grid h-12 shrink-0 place-items-center rounded-full bg-noir px-4 text-xs font-extrabold text-white shadow-lg shadow-noir/20 transition hover:bg-vert"
       >

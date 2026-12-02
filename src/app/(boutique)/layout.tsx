@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
 import { ChevronDown, ShoppingCart } from "lucide-react";
 import { auth } from "@/auth";
 import { getSettings } from "@/lib/settings";
@@ -138,7 +137,7 @@ export default async function BoutiqueLayout({
         </div>
       </EnTete>
 
-      <div className="flex-1 pb-[100px] md:pb-0"><ViewTransition>{children}</ViewTransition></div>
+      <div className="flex-1 pb-[100px] md:pb-0">{children}</div>
 
       <div className="print:hidden"><NavBas cartCount={panierCount} /></div>
       <RetourHaut />

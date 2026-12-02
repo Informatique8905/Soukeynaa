@@ -210,6 +210,7 @@ export default async function Accueil() {
             <Link
               key={entree.u}
               href={`/recherche?u=${entree.u}`}
+              transitionTypes={["nav-forward"]}
               style={{ animationDelay: `${index * 35}ms` }}
               className="press inline-flex min-h-11 shrink-0 items-center rounded-full bg-vert px-4 py-2.5 text-[13px] font-extrabold text-white shadow-md shadow-vert/20 transition hover:bg-vert-fonce motion-safe:animate-entree"
             >
@@ -266,6 +267,7 @@ export default async function Accueil() {
             </div>
             <Link
               href="/recherche?promo=1"
+              transitionTypes={["nav-forward"]}
               className="press inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
             >
               Tout voir
@@ -293,6 +295,7 @@ export default async function Accueil() {
             </div>
             <Link
               href="/recherche"
+              transitionTypes={["nav-forward"]}
               className="press inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
             >
               Tout voir

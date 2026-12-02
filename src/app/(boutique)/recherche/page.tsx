@@ -169,6 +169,7 @@ export default async function RecherchePage({
             const qs = params.toString();
             return qs ? `/recherche?${qs}` : "/recherche";
           })()}
+          transitionTypes={["nav-inline"]}
           className={`press flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
             enPromo
               ? "bg-vert text-white shadow-md shadow-vert/25"
@@ -189,6 +190,7 @@ export default async function RecherchePage({
             <Link
               key={r.slug}
               href={qs ? `/recherche?${qs}` : "/recherche"}
+              transitionTypes={["nav-inline"]}
               className={`press shrink-0 rounded-full px-4 py-2 text-xs font-semibold ${
                 actif
                   ? "bg-vert text-white shadow-md shadow-vert/25"

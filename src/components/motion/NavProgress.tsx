@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 /**
  * Barre de progression en haut de page pendant les navigations internes :
@@ -10,6 +10,9 @@ import { usePathname } from "next/navigation";
  */
 export function NavProgress() {
   const pathname = usePathname();
+  // usePathname seul ne change pas quand seule la query bouge (?tri=…) :
+  // la barre démarrerait alors sans jamais se terminer.
+  const query = useSearchParams().toString();
   const [phase, setPhase] = useState<"repos" | "charge" | "fin">("repos");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const premiere = useRef(true);
@@ -26,17 +29,26 @@ export function NavProgress() {
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       const href = a.getAttribute("href") ?? "";
       if (!href.startsWith("/")) return;
-      // Même page (ancre ou rechargement du chemin courant) : pas de barre
+      // Même cible exacte (ancre ou rechargement du chemin courant) : pas de
+      // barre. Une query différente (?tri=…, ?u=…) est bien une navigation.
       const url = new URL(href, window.location.origin);
-      if (url.pathname === window.location.pathname) return;
+      if (
+        url.pathname === window.location.pathname &&
+        url.search === window.location.search
+      )
+        return;
       setPhase("charge");
     };
     const retour = () => setPhase("charge");
     document.addEventListener("click", demarre, true);
     window.addEventListener("popstate", retour);
+    // router.push programmatique (tri, recherche) : les composants émettent
+    // ce signal juste avant de naviguer, faute d'événements routeur publics.
+    window.addEventListener("soukeyna:navigation", retour);
     return () => {
       document.removeEventListener("click", demarre, true);
       window.removeEventListener("popstate", retour);
+      window.removeEventListener("soukeyna:navigation", retour);
     };
   }, []);
 
@@ -49,7 +61,7 @@ export function NavProgress() {
     setPhase("fin");
     timer.current = setTimeout(() => setPhase("repos"), 400);
     return () => clearTimeout(timer.current);
-  }, [pathname]);
+  }, [pathname, query]);
 
   if (phase === "repos") return null;
   return (
