@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageLegale, SectionLegale } from "@/components/boutique/PageLegale";
 import { getSettings } from "@/lib/settings";
 import { getPrisma } from "@/lib/db";
-import { BOUTIQUE } from "@/lib/constants";
+import { BOUTIQUE, coordonnees } from "@/lib/constants";
 import { fcfa } from "@/lib/format";
 
 export const metadata = { title: "Livraison & retours" };
@@ -16,8 +16,7 @@ export default async function LivraisonRetoursPage() {
       select: { nom: true, tarif: true },
     }),
   ]);
-  const tel = settings.telephone || BOUTIQUE.tel;
-  const wa = settings.whatsapp || BOUTIQUE.whatsapp;
+  const { tel, whatsapp: wa } = coordonnees(settings);
 
   return (
     <PageLegale titre="Livraison & retours">

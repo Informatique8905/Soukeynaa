@@ -201,3 +201,22 @@ export const BOUTIQUE = {
   tiktok: "https://www.tiktok.com/@soukeynakid",
   tiktokLabel: "@soukeynakid",
 } as const;
+
+/** Coordonnées boutique avec cascade de repli unique :
+ *  settings (base, modifiables par l'admin) → variables d'env → constantes.
+ *  À utiliser partout au lieu de réimplémenter la cascade. */
+export function coordonnees(settings?: {
+  telephone?: string | null;
+  whatsapp?: string | null;
+} | null) {
+  return {
+    tel:
+      settings?.telephone ||
+      process.env.NEXT_PUBLIC_SHOP_PHONE ||
+      BOUTIQUE.tel,
+    whatsapp:
+      settings?.whatsapp ||
+      process.env.NEXT_PUBLIC_SHOP_WHATSAPP ||
+      BOUTIQUE.whatsapp,
+  };
+}

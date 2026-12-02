@@ -14,7 +14,7 @@ import { BadgePanier } from "@/components/boutique/BadgePanier";
 import { EnTete } from "@/components/boutique/EnTete";
 import { TikTokIcon } from "@/components/boutique/TikTokIcon";
 import { AutoRefresh } from "@/components/AutoRefresh";
-import { BOUTIQUE } from "@/lib/constants";
+import { BOUTIQUE , coordonnees} from "@/lib/constants";
 
 const AVANTAGES = [
   "Livraison dans tout Abidjan",
@@ -53,8 +53,7 @@ export default async function BoutiqueLayout({
   // Badge : simple somme des quantités, sans enrichir chaque ligne
   const panierCount =
     cart?.items.reduce((s, i) => s + i.quantite, 0) ?? 0;
-  const tel = settings?.telephone || process.env.NEXT_PUBLIC_SHOP_PHONE || BOUTIQUE.tel;
-  const wa = settings?.whatsapp || process.env.NEXT_PUBLIC_SHOP_WHATSAPP || BOUTIQUE.whatsapp;
+  const { tel, whatsapp: wa } = coordonnees(settings);
   // Email de contact public — constante (CDC 7.8 simplifié)
   const email = BOUTIQUE.email;
   const annee = new Date().getFullYear();

@@ -1,12 +1,12 @@
 import { PageLegale, SectionLegale } from "@/components/boutique/PageLegale";
 import { getSettings } from "@/lib/settings";
-import { BOUTIQUE } from "@/lib/constants";
+import { BOUTIQUE, coordonnees } from "@/lib/constants";
 
 export const metadata = { title: "Mentions légales" };
 
 export default async function MentionsLegalesPage() {
   const settings = await getSettings();
-  const tel = settings.telephone || BOUTIQUE.tel;
+  const { tel } = coordonnees(settings);
   const email = BOUTIQUE.email;
 
   return (

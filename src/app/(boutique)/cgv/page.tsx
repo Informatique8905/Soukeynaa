@@ -1,13 +1,12 @@
 import { PageLegale, SectionLegale } from "@/components/boutique/PageLegale";
 import { getSettings } from "@/lib/settings";
-import { BOUTIQUE, STOCK_RESERVATION_MINUTES } from "@/lib/constants";
+import { BOUTIQUE, STOCK_RESERVATION_MINUTES, coordonnees } from "@/lib/constants";
 
 export const metadata = { title: "Conditions générales de vente" };
 
 export default async function CgvPage() {
   const settings = await getSettings();
-  const tel = settings.telephone || BOUTIQUE.tel;
-  const wa = settings.whatsapp || BOUTIQUE.whatsapp;
+  const { tel, whatsapp: wa } = coordonnees(settings);
 
   return (
     <PageLegale titre="Conditions générales de vente">
@@ -55,7 +54,6 @@ export default async function CgvPage() {
       </SectionLegale>
 
       <SectionLegale titre="Retours et échanges">
-        {/* TODO propriétaire : valider le délai de retour (CDC 18.5) */}
         <p>
           Les retours, échanges et réclamations sont gérés directement par
           appel ou message au {tel} (WhatsApp : {wa}), dans un délai de 7 jours

@@ -14,7 +14,7 @@ Boutique e-commerce mono-vendeur (Abidjan, Côte d'Ivoire, FCFA, français).
 Spécification de référence : `Cahier_des_charges_ecommerce_v1.2.md` à la racine — toute implémentation doit s'y conformer (statuts, règles d'atomicité, anti-double-paiement).
 
 ### Stack
-- Next.js 16 (App Router, Turbopack, `cacheComponents`) + React 19 + TypeScript
+- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
 - Tailwind CSS 4, Framer Motion
 - **PostgreSQL via Prisma ORM 7** (`src/lib/db.ts` → `getPrisma()`, adaptateur `@prisma/adapter-pg`)
 - Auth.js (`next-auth`), Zod, Cloudinary, Resend/Brevo, bcryptjs
@@ -24,7 +24,7 @@ Spécification de référence : `Cahier_des_charges_ecommerce_v1.2.md` à la rac
 - Constantes métier (statuts commandes/paiements/produits, univers, rôles) : `src/lib/constants.ts`
 - Variables d'environnement : `.env.example` → copier dans `.env.local`
 - Palette : bordeaux, doré, crème ; mobile-first ; langue : français
-- Structure : `src/app/(boutique)` (espace public), `src/app/admin` (espace admin), `src/app/api`, `src/models` (schémas Mongoose), `src/lib`, `src/components`
+- Structure : `src/app/(boutique)` (espace public), `src/app/admin` (espace admin), `src/app/api`, `src/lib`, `src/components`
 
 ### Données
 - Schéma de conception (Étape 2 du CDC) : `docs/conception-base-de-donnees.md` — décisions D1–D14 et règles d'atomicité R1–R7
@@ -42,6 +42,13 @@ Spécification de référence : `Cahier_des_charges_ecommerce_v1.2.md` à la rac
 - `npx prisma dev` — Postgres local temporaire (sans installation)
 - `npm run db:migrate` — crée/applique les migrations (requiert DATABASE_URL)
 - `npm run seed` — seed (communes, settings SOUKEYNA, admin) — requiert `.env.local`
+
+### Déploiement (Railway)
+- `railway.json` : `preDeployCommand: npx prisma migrate deploy` — les migrations sont appliquées automatiquement avant chaque déploiement ; le CLI `prisma` est volontairement dans `dependencies` (Nixpacks purge les devDeps)
+- Crons externes : `.github/workflows/crons.yml` (GitHub Actions → `CRON_SECRET`, doit être identique dans Railway et les secrets GitHub)
+- Rate-limit et bus SSE en mémoire = mono-instance uniquement (ne pas scaler à 2+ instances sans store partagé type Upstash)
+- Seed protégé : refusé hors base locale sauf `SEED_CONFIRMER_PRODUCTION=oui`
+- Dev local : `npx prisma dev` est fragile (perte de données au redémarrage, introspection capricieuse) — utiliser `Prisma.DbNull` (jamais `AnyNull` : erreur P2039 contre ce backend) ; config Prisma : `prisma.config.ts` (charge `.env.local`)
 
 ### Workflow Git (préférence utilisateur)
 - Après chaque série de modifications terminée et vérifiée : commit + `git push origin master` directement (déclenche le redéploiement), sans attendre confirmation.

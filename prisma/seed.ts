@@ -34,6 +34,24 @@ const COMMUNES = [
 ];
 
 async function main() {
+  // Garde-fou production : ce script ÉCRASE les tarifs des communes et peut
+  // créer un compte admin — il ne doit jamais tourner par erreur contre la
+  // base de production. Toute DATABASE_URL non locale exige une confirmation
+  // explicite : SEED_CONFIRMER_PRODUCTION=oui npm run seed
+  const url = process.env.DATABASE_URL ?? "";
+  const estLocal =
+    url.includes("localhost") || url.includes("127.0.0.1") || url === "";
+  if (!estLocal && process.env.SEED_CONFIRMER_PRODUCTION !== "oui") {
+    console.error(
+      "REFUS : DATABASE_URL ne pointe pas vers une base locale.\n" +
+        "Le seed écrase les tarifs des communes. Si c'est vraiment voulu " +
+        "(première initialisation de la prod), relancez avec :\n" +
+        "SEED_CONFIRMER_PRODUCTION=oui npm run seed"
+    );
+    process.exitCode = 1;
+    return false;
+  }
+
   // --- Communes : upsert par nom (idempotent)
   for (const [i, c] of COMMUNES.entries()) {
     await prisma.commune.upsert({
@@ -86,10 +104,13 @@ async function main() {
 
   // Catalogue : à créer via /admin (produits, catégories, images
   // Cloudinary réelles) — aucune donnée de démonstration n'est insérée.
+  return true;
 }
 
 main()
-  .then(() => console.log("Seed terminé"))
+  .then((ok) => {
+    if (ok) console.log("Seed terminé");
+  })
   .catch((err) => {
     console.error(err);
     process.exitCode = 1;
