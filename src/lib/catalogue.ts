@@ -49,15 +49,39 @@ export const nouveautesAccueil = unstable_cache(
   CATALOGUE
 );
 
-/** Produits en prix réduit de l'accueil (bannière + strip promos). */
+/** Produits en prix réduit OU ciblés par une promotion en cours —
+ *  bannière + strip « Offres du moment » de l'accueil. La promo est
+ *  re-lue ici (même cache) pour construire la clause OR côté SQL. */
 export const promosAccueil = unstable_cache(
-  () =>
-    getPrisma().product.findMany({
-      where: { statut: "publie", prixReduit: { not: null } },
+  async () => {
+    const prisma = getPrisma();
+    const now = new Date();
+    const promos = await prisma.promotion.findMany({
+      where: { active: true, debut: { lte: now }, fin: { gte: now } },
+      select: { portee: true, produitIds: true, categorieIds: true },
+    });
+    const produitIds = promos
+      .filter((p) => p.portee === "produits")
+      .flatMap((p) => p.produitIds);
+    const categorieIds = promos
+      .filter((p) => p.portee === "categories")
+      .flatMap((p) => p.categorieIds);
+    return prisma.product.findMany({
+      where: {
+        statut: "publie",
+        OR: [
+          { prixReduit: { not: null } },
+          ...(produitIds.length ? [{ id: { in: produitIds } }] : []),
+          ...(categorieIds.length
+            ? [{ categorieId: { in: categorieIds } }]
+            : []),
+        ],
+      },
       orderBy: { updatedAt: "desc" },
       take: 20,
       include: { categorie: { select: { nom: true } } },
-    }),
+    });
+  },
   ["promos-accueil"],
   CATALOGUE
 );

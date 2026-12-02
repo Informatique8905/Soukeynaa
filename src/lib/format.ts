@@ -30,6 +30,19 @@ export function dateHeureFr(d: Date | string | null | undefined): string {
   });
 }
 
+/** Durée compacte en français : « 3 j 4 h », « 5 h 12 min », « 8 min »,
+ *  « 30 s » — sert aux comptes à rebours des promotions (boutique + admin). */
+export function dureeTexte(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const j = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (j >= 1) return h > 0 ? `${j} j ${h} h` : `${j} j`;
+  if (h >= 1) return m > 0 ? `${h} h ${m} min` : `${h} h`;
+  if (m >= 1) return `${m} min`;
+  return `${s} s`;
+}
+
 export function slugify(texte: string): string {
   return texte
     .toLowerCase()

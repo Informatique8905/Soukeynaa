@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { getPrisma } from "@/lib/db";
-import { dateHeureFr } from "@/lib/format";
-import { creerPromotion, basculerPromotion } from "./actions";
+import { dateHeureFr, dureeTexte } from "@/lib/format";
+import { basculerPromotion } from "./actions";
+import { FormPromotion } from "./FormPromotion";
 import {
   CarteListe,
-  Champ,
   EnTetePage,
   Panneau,
   Pastille,
   Vide,
   bouton,
-  champ,
 } from "@/components/admin/ui";
 
 const FILTRES = [
@@ -32,15 +31,15 @@ const ETAT_LABELS: Record<string, string> = {
 export default async function PagePromotions({
   searchParams,
 }: {
-  searchParams: Promise<{ etat?: string }>;
+  searchParams: Promise<{ etat?: string; edit?: string }>;
 }) {
-  const { etat } = await searchParams;
+  const { etat, edit } = await searchParams;
   const prisma = getPrisma();
   const [promotions, produits, categories] = await Promise.all([
     prisma.promotion.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.product.findMany({
       where: { statut: { not: "desactive" } },
-      select: { id: true, nom: true },
+      select: { id: true, nom: true, categorieId: true },
       orderBy: { nom: "asc" },
     }),
     prisma.category.findMany({
@@ -49,6 +48,27 @@ export default async function PagePromotions({
     }),
   ]);
   const now = new Date();
+
+  // ?edit=N pré-remplit le formulaire (CDC 6.5 : modification des promos)
+  const editId = Number(edit);
+  const promoEdit = Number.isInteger(editId)
+    ? promotions.find((p) => p.id === editId)
+    : undefined;
+  const aEditer = promoEdit
+    ? {
+        id: promoEdit.id,
+        nom: promoEdit.nom,
+        type: promoEdit.type,
+        valeur: promoEdit.valeur,
+        portee: promoEdit.portee,
+        cibleIds:
+          promoEdit.portee === "produits"
+            ? promoEdit.produitIds
+            : promoEdit.categorieIds,
+        debut: promoEdit.debut.toISOString(),
+        fin: promoEdit.fin.toISOString(),
+      }
+    : null;
 
   type Promo = (typeof promotions)[number];
 
@@ -87,15 +107,47 @@ export default async function PagePromotions({
 
   const portee = (p: Promo) => {
     const n = (p.portee === "produits" ? p.produitIds : p.categorieIds).length;
-    return `${n} ${p.portee === "produits" ? "produit" : "catégorie"}${n > 1 ? "s" : ""}`;
+    // Nombre de produits réellement touchés (les catégories les contiennent)
+    const nbProduits =
+      p.portee === "produits"
+        ? n
+        : produits.filter((x) => p.categorieIds.includes(x.categorieId)).length;
+    return `${n} ${p.portee === "produits" ? "produit" : "catégorie"}${n > 1 ? "s" : ""} · ≈ ${nbProduits} article${nbProduits > 1 ? "s" : ""}`;
   };
 
-  const bascule = (p: Promo) => (
-    <form action={basculerPromotion.bind(null, p.id)}>
-      <button className={bouton(p.active ? "secondaire" : "primaire", "sm")}>
-        {p.active ? "Arrêter" : "Réactiver"}
-      </button>
-    </form>
+  // Temps restant — dynamique : « Fin dans 3 j » / « Démarre dans 5 h »
+  const reste = (p: Promo) => {
+    const e = etatDe(p);
+    if (e === "en_cours") {
+      const ms = p.fin.getTime() - now.getTime();
+      return {
+        t: `Fin dans ${dureeTexte(ms)}`,
+        urgent: ms < 24 * 3_600_000,
+      };
+    }
+    if (e === "programmee") {
+      return {
+        t: `Démarre dans ${dureeTexte(p.debut.getTime() - now.getTime())}`,
+        urgent: false,
+      };
+    }
+    return null;
+  };
+
+  const actions = (p: Promo) => (
+    <div className="flex items-center justify-end gap-1.5">
+      <Link
+        href={`/admin/promotions?edit=${p.id}`}
+        className={bouton("fantome", "sm")}
+      >
+        Modifier
+      </Link>
+      <form action={basculerPromotion.bind(null, p.id)}>
+        <button className={bouton(p.active ? "secondaire" : "primaire", "sm")}>
+          {p.active ? "Arrêter" : "Réactiver"}
+        </button>
+      </form>
+    </div>
   );
 
   const vide = (
@@ -136,80 +188,22 @@ export default async function PagePromotions({
         })}
       </div>
 
-      <Panneau titre="Nouvelle promotion" description="Les champs marqués * sont obligatoires">
-        <form action={creerPromotion} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Champ label="Nom *" className="sm:col-span-2">
-            <input name="nom" required className={champ} placeholder="Ex. Soldes de fin d'année" />
-          </Champ>
-          <Champ label="Type *">
-            <select name="type" required className={champ}>
-              <option value="pourcentage">Pourcentage (%)</option>
-              <option value="montant">Montant (FCFA)</option>
-            </select>
-          </Champ>
-          <Champ label="Valeur *">
-            <input name="valeur" type="number" min={1} required className={champ} />
-          </Champ>
-          <Champ label="Portée *">
-            <select name="portee" required className={champ}>
-              <option value="produits">Produits</option>
-              <option value="categories">Catégories</option>
-            </select>
-          </Champ>
-          <Champ
-            label="IDs ciblés *"
-            aide="Séparés par des virgules (voir la référence ci-dessous)"
-            className="lg:col-span-3"
-          >
-            <input
-              name="cibleIds"
-              required
-              placeholder={produits.slice(0, 3).map((p) => p.id).join(",")}
-              className={champ}
-            />
-          </Champ>
-          <Champ label="Début *" className="lg:col-span-2">
-            <input name="debut" type="datetime-local" required className={champ} />
-          </Champ>
-          <Champ label="Fin *" className="lg:col-span-2">
-            <input name="fin" type="datetime-local" required className={champ} />
-          </Champ>
-          <div className="flex justify-end sm:col-span-2 lg:col-span-4">
-            <button className={bouton("primaire")}>Créer la promotion</button>
-          </div>
-        </form>
-
-        <details className="group mt-5 rounded-lg border border-border bg-[#fafbf9]">
-          <summary className="cursor-pointer select-none list-none px-4 py-3 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">Afficher</span>
-            <span className="hidden group-open:inline">Masquer</span> la référence des IDs
-            (produits et catégories)
-          </summary>
-          <div className="grid max-h-72 grid-cols-1 gap-6 overflow-y-auto border-t border-border px-4 py-3 text-xs sm:grid-cols-2">
-            <div>
-              <p className="mb-2 font-semibold uppercase tracking-wider text-muted-foreground">Produits</p>
-              <ul className="space-y-1">
-                {produits.map((p) => (
-                  <li key={p.id} className="flex gap-3">
-                    <span className="w-8 shrink-0 text-right font-mono text-muted-foreground">{p.id}</span>
-                    <span className="truncate">{p.nom}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="mb-2 font-semibold uppercase tracking-wider text-muted-foreground">Catégories</p>
-              <ul className="space-y-1">
-                {categories.map((c) => (
-                  <li key={c.id} className="flex gap-3">
-                    <span className="w-8 shrink-0 text-right font-mono text-muted-foreground">{c.id}</span>
-                    <span className="truncate">{c.nom}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </details>
+      <Panneau
+        titre={aEditer ? `Modifier « ${aEditer.nom} »` : "Nouvelle promotion"}
+        description={
+          aEditer
+            ? "Les dates, la valeur et les cibles sont ajustables — l'état actif/arrêté est préservé."
+            : "Les champs marqués * sont obligatoires — la promo démarre et s'arrête seule aux dates choisies."
+        }
+      >
+        {/* key : l'état interne (cibles, dates) se réinitialise quand on
+            passe d'une promo à l'autre ou retour à la création */}
+        <FormPromotion
+          key={aEditer?.id ?? "nouvelle"}
+          produits={produits}
+          categories={categories}
+          promo={aEditer}
+        />
       </Panneau>
 
       {/* Mobile : cartes */}
@@ -235,7 +229,16 @@ export default async function PagePromotions({
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 Du {dateHeureFr(p.debut)} au {dateHeureFr(p.fin)}
               </p>
-              <div className="mt-3 flex justify-end border-t border-border pt-3">{bascule(p)}</div>
+              {reste(p) && (
+                <p
+                  className={`mt-0.5 text-xs font-semibold ${
+                    reste(p)!.urgent ? "text-destructive" : "text-vert"
+                  }`}
+                >
+                  {reste(p)!.t}
+                </p>
+              )}
+              <div className="mt-3 flex justify-end border-t border-border pt-3">{actions(p)}</div>
             </CarteListe>
           </div>
         ))}
@@ -274,11 +277,20 @@ export default async function PagePromotions({
                       <td className="text-xs text-muted-foreground tabular-nums">
                         {dateHeureFr(p.debut)}
                         <span className="block">au {dateHeureFr(p.fin)}</span>
+                        {reste(p) && (
+                          <span
+                            className={`block font-semibold ${
+                              reste(p)!.urgent
+                                ? "text-destructive"
+                                : "text-vert"
+                            }`}
+                          >
+                            {reste(p)!.t}
+                          </span>
+                        )}
                       </td>
                       <td>{etatPill(p)}</td>
-                      <td>
-                        <div className="flex justify-end">{bascule(p)}</div>
-                      </td>
+                      <td>{actions(p)}</td>
                     </tr>
                   </Fragment>
                 ))}

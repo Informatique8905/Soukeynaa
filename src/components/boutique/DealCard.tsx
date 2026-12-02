@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { fcfa } from "@/lib/format";
 import { cloud } from "@/lib/image";
+import { CompteRebours } from "./CompteRebours";
 import type { CarteProduit } from "./ProductCard";
 
 /** Carte « offre » verte façon app : badge -X%, image ronde, défilement horizontal. */
@@ -59,6 +60,11 @@ export function DealCard({ p, categorie }: { p: CarteProduit; categorie?: string
           </span>
         )}
       </p>
+      {p.finPromo && (
+        <p className="relative mt-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold">
+          <CompteRebours fin={p.finPromo} prefixe="Fin dans" />
+        </p>
+      )}
     </Link>
   );
 }

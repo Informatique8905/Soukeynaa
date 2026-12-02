@@ -15,11 +15,14 @@ const promosActivesCache = unstable_cache(
     return getPrisma().promotion.findMany({
       where: { active: true, debut: { lte: now }, fin: { gte: now } },
       select: {
+        id: true,
+        nom: true,
         type: true,
         valeur: true,
         portee: true,
         produitIds: true,
         categorieIds: true,
+        fin: true,
       },
     });
   },
@@ -69,13 +72,61 @@ export async function promotionsActives(db?: Db) {
   return db.promotion.findMany({
     where: { active: true, debut: { lte: now }, fin: { gte: now } },
     select: {
+      id: true,
+      nom: true,
       type: true,
       valeur: true,
       portee: true,
       produitIds: true,
       categorieIds: true,
+      fin: true,
     },
   });
+}
+
+/** Promotion qui donne le meilleur prix au produit — null si son
+ *  prixReduit (ou le prix de base) gagne. Même arbitrage que prixAvecPromos :
+ *  permet d'afficher le nom de la promo et sa date de fin (compte à rebours). */
+export function promoDe(
+  produit: {
+    id: number;
+    prix: number;
+    prixReduit: number | null;
+    categorieId: number;
+  },
+  promos: PromoActive[]
+): PromoActive | null {
+  if (produit.prixReduit != null) return null;
+  let meilleure: PromoActive | null = null;
+  let meilleur = produit.prix;
+  for (const p of promos) {
+    const concerne =
+      (p.portee === "produits" && p.produitIds.includes(produit.id)) ||
+      (p.portee === "categories" && p.categorieIds.includes(produit.categorieId));
+    if (!concerne) continue;
+    const reduit =
+      p.type === "pourcentage"
+        ? Math.round(produit.prix * (1 - p.valeur / 100))
+        : produit.prix - p.valeur;
+    if (reduit < meilleur && reduit >= 0) {
+      meilleur = reduit;
+      meilleure = p;
+    }
+  }
+  return meilleure;
+}
+
+/** IDs de produits et de catégories couverts par des promos — pour les
+ *  requêtes « produits en promotion » (accueil, recherche). */
+export function ciblesPromos(promos: PromoActive[]) {
+  return {
+    produitIds: promos
+      .filter((p) => p.portee === "produits")
+      .flatMap((p) => p.produitIds),
+    categorieIds: promos
+      .filter((p) => p.portee === "categories")
+      .flatMap((p) => p.categorieIds),
+  };
 }
 
 /** Même règle que prixEffectif mais sans requête : la liste des promos est fournie. */

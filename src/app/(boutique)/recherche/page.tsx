@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { EtatVide } from "@/components/motion/EtatVide";
 import { getPrisma } from "@/lib/db";
-import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
+import { prixAvecPromos, ciblesPromos, promotionsActives } from "@/lib/pricing";
+import type { Prisma } from "@/generated/prisma/client";
 import { UNIVERSES, type Universe } from "@/lib/constants";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { BarreRecherche } from "@/components/boutique/BarreRecherche";
@@ -40,6 +41,16 @@ export default async function RecherchePage({
   const prisma = getPrisma();
 
   const promos = await promotionsActives();
+  // Le filtre « En promotion » couvre le prixReduit ET les promos datées
+  // (produits ou catégories ciblés) — même périmètre que l'accueil.
+  const cibles = ciblesPromos(promos);
+  const filtrePromo: Prisma.ProductWhereInput[] = [
+    { prixReduit: { not: null } },
+    ...(cibles.produitIds.length ? [{ id: { in: cibles.produitIds } }] : []),
+    ...(cibles.categorieIds.length
+      ? [{ categorieId: { in: cibles.categorieIds } }]
+      : []),
+  ];
   // Catégories proposées quand rien n'a encore été tapé : autre
   // porte d'entrée pour qui ne connaî pas les noms d'articles.
   const catVisites =
@@ -61,7 +72,7 @@ export default async function RecherchePage({
           where: {
             statut: "publie",
             ...(univers ? { univers: { in: PUBLICS_FILTRE[univers] } } : {}),
-            ...(enPromo ? { prixReduit: { not: null } } : {}),
+            ...(enPromo ? { AND: [{ OR: filtrePromo }] } : {}),
             ...(terme
               ? {
                   OR: [
