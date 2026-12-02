@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { pageCategorie } from "@/lib/catalogue";
-import { EnTetePage } from "@/components/boutique/EnTetePage";
+import { EnteteListe } from "@/components/boutique/EnteteListe";
+import { PuceTri } from "@/components/boutique/PuceTri";
+import { BarreRecherche } from "@/components/boutique/BarreRecherche";
 import { EtatVide } from "@/components/motion/EtatVide";
 import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
 import { ProductCard } from "@/components/boutique/ProductCard";
@@ -40,30 +43,53 @@ export async function generateMetadata({
 
 export default async function CategoriePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ tri?: string }>;
 }) {
   const { slug } = await params;
+  const { tri } = await searchParams;
   const page = await pageCategorie(slug);
   if (!page) notFound();
   const { categorie, enfants, produits } = page;
   const promos = await promotionsActives();
 
+  // Tri côté mémoire : pageCategorie est en cache, l'ordre s'applique
+  // après coup — nouveautés par défaut (ordre du cache), prix sinon.
+  const liste =
+    tri === "prix-asc" || tri === "prix-desc"
+      ? [...produits].sort((a, b) => {
+          const sgn = tri === "prix-asc" ? 1 : -1;
+          return sgn * (prixAvecPromos(a, promos) - prixAvecPromos(b, promos));
+        })
+      : produits;
+
   const groupes = SECTIONS.map((s) => ({
     label: s.label,
-    liste: produits.filter((p) => p.univers === s.u),
+    liste: liste.filter((p) => p.univers === s.u),
   })).filter((g) => g.liste.length > 0);
   // Une seule section remplie = grille simple, sans titre superflu.
-  const sections = groupes.length > 1 ? groupes : [{ label: null, liste: produits }];
+  const sections = groupes.length > 1 ? groupes : [{ label: null, liste }];
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6">
-      <EnTetePage
-        titre={categorie.nom}
-        compteur={produits.length}
-        ariane={[{ href: "/", label: "Accueil" }]}
-        puces={enfants.map((c) => ({ href: `/categorie/${c.slug}`, label: c.nom }))}
-      />
+    <main className="mx-auto max-w-7xl px-4 pb-6 pt-3">
+      <EnteteListe titre={categorie.nom} compteur={produits.length}>
+        <BarreRecherche compact />
+      </EnteteListe>
+
+      <div className="pilules-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-blanc-casse/95 px-4 py-2 backdrop-blur">
+          <PuceTri tri={tri ?? ""} />
+          {enfants.map((c) => (
+            <Link
+              key={c.slug}
+              href={`/categorie/${c.slug}${tri ? `?tri=${tri}` : ""}`}
+              className="press shrink-0 rounded-full bg-white px-4 py-2 text-xs font-semibold text-noir ring-1 ring-black/10 transition hover:bg-vert-clair hover:text-vert"
+            >
+              {c.nom}
+            </Link>
+          ))}
+      </div>
 
       {produits.length === 0 ? (
         <EtatVide

@@ -64,7 +64,7 @@ export function HeroPromo({
           </h2>
           <Link
             href="#offres"
-            className="press shine mt-4 inline-flex items-center gap-1.5 rounded-full bg-vert px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-vert/25 hover:bg-vert-fonce"
+            className="press shine mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-vert px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-vert/25 hover:bg-vert-fonce"
           >
             Voir les offres
           </Link>

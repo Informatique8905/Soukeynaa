@@ -80,8 +80,14 @@ export default async function Accueil() {
   // Un produit ciblé par une promo dont le prix ne baisse pas réellement
   // (montant > prix, cas limite) ne doit pas figurer dans les offres.
   const cartesPromos = versCartes(promos, actives).filter((c) => c.enPromo);
-  const cartesNouveautes = versCartes(nouveautes, actives).slice(0, 4);
   const idsEnOffre = new Set(cartesPromos.map((p) => p.id));
+  // Évite de montrer deux fois le même article dans les offres puis dans la
+  // sélection ; si le catalogue est petit, on complète quand même les 4 cartes.
+  const nouveautesBrutes = versCartes(nouveautes, actives);
+  const cartesNouveautes = [
+    ...nouveautesBrutes.filter((p) => !idsEnOffre.has(p.id)),
+    ...nouveautesBrutes.filter((p) => idsEnOffre.has(p.id)),
+  ].slice(0, 4);
 
   // Cartes catégories : photo dédiée en priorité, sinon image du dernier
   // produit ou d'un produit d'une sous-catégorie (catégories déjà
@@ -126,7 +132,7 @@ export default async function Accueil() {
   return (
     <main className="mx-auto max-w-7xl px-4 pb-10">
       {/* Salutation */}
-      <div className="flex items-start justify-between gap-4 pt-5 motion-safe:animate-entree">
+      <div className="pt-5 motion-safe:animate-entree">
         <div className="min-w-0">
           <p className="text-sm font-medium text-gris-fonce">
             {prenom ? salutation : "Bienvenue"}
@@ -139,19 +145,12 @@ export default async function Accueil() {
             )}
           </h1>
         </div>
-        <Link
-          href={session?.user ? "/compte" : "/connexion"}
-          aria-label={session?.user ? "Ouvrir mon compte" : "Se connecter"}
-          className="press shrink-0 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-vert shadow-[0_10px_28px_-20px_rgb(23_21_18/0.45)] ring-1 ring-black/5 hover:bg-vert-clair hover:text-vert-fonce"
-        >
-          {session?.user ? "Compte" : "Connexion"}
-        </Link>
       </div>
 
       {/* Pilule de recherche : le placeholder tourne entre les catégories */}
       <PiluleRecherche
         exemples={[
-          "Rechercher un article, une catégorie…",
+          "Rechercher un article…",
           ...cartesCategories
             .slice(0, 5)
             .map((c) => `Rechercher « ${c.nom} »`),
@@ -212,14 +211,14 @@ export default async function Accueil() {
               key={entree.u}
               href={`/recherche?u=${entree.u}`}
               style={{ animationDelay: `${index * 35}ms` }}
-              className="press shrink-0 rounded-full bg-vert px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-vert/20 transition hover:bg-vert-fonce motion-safe:animate-entree"
+              className="press inline-flex min-h-11 shrink-0 items-center rounded-full bg-vert px-4 py-2.5 text-[13px] font-extrabold text-white shadow-md shadow-vert/20 transition hover:bg-vert-fonce motion-safe:animate-entree"
             >
               {entree.label}
             </Link>
           ))}
         </div>
         {cartesCategories.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
+          <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
             {cartesCategories.map((cat, index) => (
               <Link
                 key={cat.slug}
@@ -244,7 +243,7 @@ export default async function Accueil() {
                     </span>
                   )}
                 </span>
-                <span className="max-w-full truncate text-xs font-bold text-noir">
+                <span className="line-clamp-2 min-h-8 max-w-full text-center text-[11px] font-bold leading-tight text-noir">
                   {cat.nom}
                 </span>
               </Link>
@@ -267,7 +266,7 @@ export default async function Accueil() {
             </div>
             <Link
               href="/recherche?promo=1"
-              className="press whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
+              className="press inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
             >
               Tout voir
             </Link>
@@ -294,7 +293,7 @@ export default async function Accueil() {
             </div>
             <Link
               href="/recherche"
-              className="press whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
+              className="press inline-flex min-h-10 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-2 text-xs font-extrabold text-vert shadow-sm ring-1 ring-black/5 hover:bg-vert-clair"
             >
               Tout voir
             </Link>

@@ -21,7 +21,7 @@ export function BoutonAjoutRapide({
   const router = useRouter();
   const [etat, setEtat] = useState<"neutre" | "envoi" | "ok" | "erreur">("neutre");
   const classes =
-    "grid h-9 shrink-0 place-items-center rounded-full bg-vert px-3.5 text-[11px] font-extrabold text-white shadow-md shadow-vert/25 transition group-hover:bg-vert-fonce disabled:opacity-45";
+    "grid h-10 shrink-0 place-items-center rounded-full bg-vert px-4 text-xs font-extrabold text-white shadow-md shadow-vert/25 transition group-hover:bg-vert-fonce disabled:opacity-45";
 
   if (!actif || produitId === undefined) {
     return (

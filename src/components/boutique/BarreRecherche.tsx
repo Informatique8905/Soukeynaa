@@ -33,9 +33,12 @@ interface Suggestions {
 export function BarreRecherche({
   initial = "",
   enPromo = false,
+  compact = false,
 }: {
   initial?: string;
   enPromo?: boolean;
+  /** Version étroite pour la rangée d'en-tête des pages de liste. */
+  compact?: boolean;
 }) {
   const [terme, setTerme] = useState(initial);
   const [sugg, setSugg] = useState<Suggestions | null>(null);
@@ -90,7 +93,7 @@ export function BarreRecherche({
     <form
       ref={boite}
       action="/recherche"
-      className="group relative mt-4"
+      className={`group relative${compact ? "" : " mt-4"}`}
       autoComplete="off"
       role="search"
       onSubmit={() => memoriserRecherche(terme)}
@@ -99,17 +102,17 @@ export function BarreRecherche({
       <input
         name="q"
         type="search"
-        autoFocus
+        autoFocus={!compact}
         value={terme}
         onChange={(e) => setTerme(e.target.value)}
         onFocus={() => aSugg && setOuvert(true)}
-        placeholder="Un article, une catégorie, une couleur…"
-        className="w-full rounded-full bg-white py-4 pl-11 pr-28 text-sm shadow-sm ring-1 ring-black/5 outline-none transition placeholder:text-gris-fonce focus:shadow-lg focus:shadow-vert/10 focus:ring-2 focus:ring-vert"
+        placeholder={compact ? "Rechercher…" : "Un article, une catégorie, une couleur…"}
+        className={`w-full rounded-full bg-white pl-11 text-sm shadow-sm ring-1 ring-black/5 outline-none transition placeholder:text-gris-fonce focus:shadow-lg focus:shadow-vert/10 focus:ring-2 focus:ring-vert ${compact ? "py-3 pr-[4.75rem]" : "py-4 pr-28"}`}
       />
       <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-gris-fonce" aria-hidden />
       <button
         type="submit"
-        className="press absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-vert px-5 py-2.5 text-xs font-bold text-white hover:bg-vert-fonce"
+        className={`press absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-vert font-bold text-white hover:bg-vert-fonce ${compact ? "px-3 py-1.5 text-[11px]" : "px-5 py-2.5 text-xs"}`}
       >
         Chercher
       </button>

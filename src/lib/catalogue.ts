@@ -79,13 +79,13 @@ export const categoriesAccueil = unstable_cache(
   CATALOGUE
 );
 
-/** Les 4 nouveautés de l'accueil. */
+/** Nouveautés candidates de l'accueil ; la page en retient quatre. */
 export const nouveautesAccueil = unstable_cache(
   () =>
     getPrisma().product.findMany({
       where: { statut: "publie", categorie: CATEGORIE_PUBLIQUE },
       orderBy: { createdAt: "desc" },
-      take: 4,
+      take: 8,
       include: { categorie: { select: { nom: true } } },
     }),
   ["nouveautes-accueil"],
