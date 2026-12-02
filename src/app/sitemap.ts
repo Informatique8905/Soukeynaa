@@ -3,6 +3,11 @@ import { getPrisma } from "@/lib/db";
 import { CATEGORIE_PUBLIQUE } from "@/lib/catalogue";
 import { SITE_URL } from "@/lib/constants";
 
+// Rendu au runtime, pas au build : postgres.railway.internal n'est joignable
+// que depuis le réseau privé une fois l'app démarrée — le pré-rendu statique
+// échouerait au build (P1001). Bonus : le plan reflète toujours le catalogue.
+export const dynamic = "force-dynamic";
+
 // Plan du site : pages fixes + fiches produits + catégories publiées.
 // Les produits dont la catégorie n'est pas publiée sont exclus (même
 // règle que la boutique) — une URL indexée qui répondrait 404 nuit au SEO.
