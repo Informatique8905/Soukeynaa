@@ -13,7 +13,10 @@ import { RafraichirAuto } from "@/components/boutique/BoutonPayer";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 import type { Prisma } from "@/generated/prisma/client";
 
-export const metadata = { title: "Mes commandes" };
+export const metadata = {
+  title: "Mes commandes",
+  robots: { index: false, follow: false },
+};
 
 const SELECT = {
   id: true,

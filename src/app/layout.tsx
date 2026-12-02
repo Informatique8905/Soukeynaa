@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { SITE_URL } from "@/lib/constants";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,12 +36,24 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  // metadataBase : les URLs relatives des métadonnées (OG images,
+  // canonical) sont résolues contre le vrai domaine du site
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Boutique SOUKEYNA",
     template: "%s | SOUKEYNA",
   },
   description:
     "Boutique en ligne SOUKEYNA : vêtements, chaussures, sacs et accessoires à Abidjan. Livraison dans toutes les communes.",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "SOUKEYNA",
+    title: "Boutique SOUKEYNA",
+    description:
+      "Vêtements, chaussures, sacs et accessoires à Abidjan. Livraison dans toutes les communes.",
+  },
+  twitter: { card: "summary_large_image" },
   appleWebApp: {
     capable: true,
     title: "SOUKEYNA",

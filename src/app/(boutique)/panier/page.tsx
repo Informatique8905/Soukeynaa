@@ -2,7 +2,10 @@ import { getPanierDetails } from "@/lib/cart";
 import { PanierInteractif } from "@/components/boutique/PanierInteractif";
 import { EtatVide } from "@/components/motion/EtatVide";
 
-export const metadata = { title: "Panier" };
+export const metadata = {
+  title: "Panier",
+  robots: { index: false, follow: false },
+};
 
 export default async function PanierPage() {
   const panier = await getPanierDetails();

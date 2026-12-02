@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Heart } from "lucide-react";
 import { ListeFavoris } from "@/components/boutique/ListeFavoris";
 
-export const metadata = { title: "Mes favoris" };
+export const metadata = {
+  title: "Mes favoris",
+  robots: { index: false, follow: false },
+};
 
 export default function FavorisPage() {
   return (

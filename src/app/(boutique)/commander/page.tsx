@@ -9,7 +9,10 @@ import { fcfa } from "@/lib/format";
 import { cloud } from "@/lib/image";
 import { CheckoutForm } from "@/components/boutique/CheckoutForm";
 
-export const metadata = { title: "Commander" };
+export const metadata = {
+  title: "Commander",
+  robots: { index: false, follow: false },
+};
 
 export default async function CommanderPage() {
   const [panier, session] = await Promise.all([getPanierDetails(), auth()]);

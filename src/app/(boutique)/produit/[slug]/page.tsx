@@ -1,13 +1,42 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { produitParSlug, similairesProduit } from "@/lib/catalogue";
 import { prixAvecPromos, prixEffectif, promotionsActives } from "@/lib/pricing";
+import { SITE_URL } from "@/lib/constants";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { FicheProduit } from "@/components/boutique/FicheProduit";
 
 interface ImageJson {
   url?: string;
   alt?: string;
+}
+
+// Aperçu de partage (WhatsApp, Facebook…) : nom, extrait et photo du produit.
+// produitParSlug est mis en cache — pas de requête supplémentaire.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const produit = await produitParSlug(slug);
+  if (!produit) return { title: "Produit introuvable" };
+  const image = (produit.images as ImageJson[])?.[0]?.url;
+  const description =
+    produit.description.slice(0, 160) ||
+    `${produit.nom} — ${produit.categorie.nom} chez SOUKEYNA, Abidjan`;
+  return {
+    title: produit.nom,
+    description,
+    alternates: { canonical: `/produit/${produit.slug}` },
+    openGraph: {
+      title: produit.nom,
+      description,
+      type: "website",
+      images: image ? [{ url: image, alt: produit.nom }] : undefined,
+    },
+  };
 }
 
 export default async function ProduitPage({
@@ -33,8 +62,38 @@ export default async function ProduitPage({
     )
     .slice(0, 10);
 
+  // Données structurées schema.org : fiche enrichie (prix, stock) dans
+  // les résultats Google. XOF = code ISO du franc CFA.
+  const enStock = produit.aVariantes
+    ? produit.variantes.some((v) => v.stock > 0)
+    : produit.stock > 0;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: produit.nom,
+    image: (produit.images as ImageJson[]).map((i) => i.url).filter(Boolean),
+    description: produit.description.slice(0, 300) || produit.nom,
+    brand: { "@type": "Brand", name: "SOUKEYNA" },
+    category: produit.categorie.nom,
+    offers: {
+      "@type": "Offer",
+      url: `${SITE_URL}/produit/${produit.slug}`,
+      priceCurrency: "XOF",
+      price: prix,
+      availability: enStock
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    },
+  };
+
   return (
     <main className="motion-safe:animate-entree">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <nav
         aria-label="Fil d'Ariane"
         className="mx-auto flex max-w-7xl items-center gap-1 px-4 pt-4 text-xs text-gris-fonce"

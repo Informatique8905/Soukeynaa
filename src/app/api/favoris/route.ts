@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/db";
+import { CATEGORIE_PUBLIQUE } from "@/lib/catalogue";
 import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
 
 interface ImageJson {
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   const prisma = getPrisma();
   const [produits, promos] = await Promise.all([
     prisma.product.findMany({
-      where: { id: { in: ids }, statut: "publie" },
+      where: { id: { in: ids }, statut: "publie", categorie: CATEGORIE_PUBLIQUE },
       orderBy: { createdAt: "desc" },
     }),
     promotionsActives(),

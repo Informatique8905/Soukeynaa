@@ -9,7 +9,10 @@ import { EtatVide } from "@/components/motion/EtatVide";
 import { CompteForms } from "@/components/boutique/CompteForms";
 import type { AdresseEnregistree } from "./actions";
 
-export const metadata = { title: "Mon compte" };
+export const metadata = {
+  title: "Mon compte",
+  robots: { index: false, follow: false },
+};
 
 export default async function PageCompte() {
   const session = await auth();

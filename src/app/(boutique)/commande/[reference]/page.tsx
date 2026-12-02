@@ -14,6 +14,12 @@ import { CopierReference } from "@/components/boutique/CopierReference";
 import { ArrowLeft } from "lucide-react";
 import { fcfa } from "@/lib/format";
 
+// Suivi de commande : contenu privé, hors indexation
+export const metadata = {
+  title: "Suivi de commande",
+  robots: { index: false, follow: false },
+};
+
 const ETAPES_EN_LIGNE = ["en_attente_paiement", "payee", "en_preparation", "expediee", "livree"] as const;
 const LABELS_EN_LIGNE = ["Commandée", "Payée", "Préparation", "En route", "Livrée"];
 const ETAPES_LIVRAISON = ["en_preparation", "expediee", "livree"] as const;

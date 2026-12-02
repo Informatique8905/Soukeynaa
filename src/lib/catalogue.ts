@@ -17,6 +17,14 @@ const COMMUNES: { tags: string[]; revalidate: number } = {
   revalidate: 300,
 };
 
+// Catégorie visible côté boutique : active ET (racine OU parent actif) —
+// désactiver une catégorie masque toute sa sous-arborescence et les
+// produits qui s'y rattachent, partout où ils auraient pu remonter.
+export const CATEGORIE_PUBLIQUE = {
+  active: true,
+  OR: [{ parentId: null }, { parent: { active: true } }],
+};
+
 /** Cartes catégories de l'accueil (8 premières + image du dernier produit). */
 export const categoriesAccueil = unstable_cache(
   () =>
@@ -41,7 +49,7 @@ export const categoriesAccueil = unstable_cache(
 export const nouveautesAccueil = unstable_cache(
   () =>
     getPrisma().product.findMany({
-      where: { statut: "publie" },
+      where: { statut: "publie", categorie: CATEGORIE_PUBLIQUE },
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
@@ -53,7 +61,11 @@ export const nouveautesAccueil = unstable_cache(
 export const promosAccueil = unstable_cache(
   () =>
     getPrisma().product.findMany({
-      where: { statut: "publie", prixReduit: { not: null } },
+      where: {
+        statut: "publie",
+        prixReduit: { not: null },
+        categorie: CATEGORIE_PUBLIQUE,
+      },
       orderBy: { updatedAt: "desc" },
       take: 20,
       include: { categorie: { select: { nom: true } } },
@@ -68,8 +80,16 @@ export const promosAccueil = unstable_cache(
 export const pageCategorie = unstable_cache(
   async (slug: string) => {
     const prisma = getPrisma();
-    const categorie = await prisma.category.findUnique({ where: { slug } });
-    if (!categorie || !categorie.active) return null;
+    const categorie = await prisma.category.findUnique({
+      where: { slug },
+      include: { parent: { select: { active: true } } },
+    });
+    // Inactive, ou parent désactivé : la sous-arborescence est masquée
+    if (
+      !categorie?.active ||
+      (categorie.parentId != null && categorie.parent?.active === false)
+    )
+      return null;
 
     const enfants = await prisma.category.findMany({
       where: { parentId: categorie.id, active: true },
@@ -92,9 +112,16 @@ export const produitParSlug = unstable_cache(
   async (slug: string) => {
     const produit = await getPrisma().product.findUnique({
       where: { slug },
-      include: { variantes: { orderBy: { id: "asc" } }, categorie: true },
+      include: {
+        variantes: { orderBy: { id: "asc" } },
+        categorie: { include: { parent: { select: { active: true } } } },
+      },
     });
-    return produit && produit.statut === "publie" ? produit : null;
+    // Produit masqué si sa catégorie (ou son parent) n'est pas publiée
+    const visible =
+      produit?.categorie.active &&
+      (produit.categorie.parentId == null || produit.categorie.parent?.active);
+    return produit && produit.statut === "publie" && visible ? produit : null;
   },
   ["produit-slug"],
   CATALOGUE
@@ -107,6 +134,7 @@ export const similairesProduit = unstable_cache(
       where: {
         statut: "publie",
         categorieId,
+        categorie: CATEGORIE_PUBLIQUE,
         id: { not: produitId },
       },
       orderBy: { createdAt: "desc" },

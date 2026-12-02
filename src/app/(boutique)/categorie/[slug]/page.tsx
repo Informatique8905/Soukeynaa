@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { pageCategorie } from "@/lib/catalogue";
 import { EnTetePage } from "@/components/boutique/EnTetePage";
 import { EtatVide } from "@/components/motion/EtatVide";
@@ -19,6 +20,23 @@ const SECTIONS: { u: Universe; label: string }[] = [
   { u: "enfants", label: "Enfants" },
   { u: "accessoires", label: "Accessoires" },
 ];
+
+// Titre/description par catégorie — pageCategorie est en cache, pas de
+// requête supplémentaire. Catégorie non publiée → pas de métadonnées.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const page = await pageCategorie(slug);
+  if (!page) return { title: "Catégorie introuvable" };
+  return {
+    title: page.categorie.nom,
+    description: `${page.categorie.nom} — découvrez la sélection SOUKEYNA à Abidjan (${page.produits.length} article${page.produits.length > 1 ? "s" : ""}).`,
+    alternates: { canonical: `/categorie/${page.categorie.slug}` },
+  };
+}
 
 export default async function CategoriePage({
   params,

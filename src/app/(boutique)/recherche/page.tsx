@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EtatVide } from "@/components/motion/EtatVide";
 import { getPrisma } from "@/lib/db";
+import { CATEGORIE_PUBLIQUE } from "@/lib/catalogue";
 import { prixAvecPromos, promotionsActives } from "@/lib/pricing";
 import { UNIVERSES, type Universe } from "@/lib/constants";
 import { ProductCard } from "@/components/boutique/ProductCard";
@@ -46,7 +47,7 @@ export default async function RecherchePage({
     terme || enPromo || univers
       ? []
       : await prisma.category.findMany({
-          where: { active: true },
+          where: CATEGORIE_PUBLIQUE,
           orderBy: { ordre: "asc" },
           take: 10,
           select: {
@@ -60,6 +61,7 @@ export default async function RecherchePage({
       ? await prisma.product.findMany({
           where: {
             statut: "publie",
+            categorie: CATEGORIE_PUBLIQUE,
             ...(univers ? { univers: { in: PUBLICS_FILTRE[univers] } } : {}),
             ...(enPromo ? { prixReduit: { not: null } } : {}),
             ...(terme

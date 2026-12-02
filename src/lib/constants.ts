@@ -123,6 +123,12 @@ export const STOCK_RESERVATION_MINUTES = Number(
   process.env.STOCK_RESERVATION_MINUTES ?? 30
 );
 
+/** URL canonique du site (liens absolus : OpenGraph, sitemap, JSON-LD).
+ *  AUTH_URL est déjà configurée pour Auth.js — on la réutilise. */
+export const SITE_URL = (
+  process.env.AUTH_URL ?? "https://soukeyna-production.up.railway.app"
+).replace(/\/$/, "");
+
 /** Coordonnées publiques de la boutique — CDC 7.8 / 18.1 */
 export const BOUTIQUE = {
   adresse:

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/db";
+import { CATEGORIE_PUBLIQUE } from "@/lib/catalogue";
 
 // Suggestions instantanées de la barre de recherche (CDC 7.2) : le visiteur
 // qui ne connaît pas le nom d'un article est guidé vers la bonne catégorie
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   const filtre = { contains: q, mode: "insensitive" as const };
   const [categories, produits] = await Promise.all([
     prisma.category.findMany({
-      where: { active: true, nom: filtre },
+      where: { ...CATEGORIE_PUBLIQUE, nom: filtre },
       orderBy: { nom: "asc" },
       take: 4,
       select: { slug: true, nom: true },
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
     prisma.product.findMany({
       where: {
         statut: "publie",
+        categorie: CATEGORIE_PUBLIQUE,
         OR: [
           { nom: filtre },
           { categorie: { nom: filtre } },
