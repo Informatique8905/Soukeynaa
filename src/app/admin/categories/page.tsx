@@ -1,5 +1,11 @@
 import { getPrisma } from "@/lib/db";
-import { creerCategorie, basculerCategorie, creerSuggestions } from "./actions";
+import {
+  creerCategorie,
+  basculerCategorie,
+  creerSuggestions,
+  changerPublicCategorie,
+} from "./actions";
+import { SelectPublic } from "./SelectPublic";
 import {
   SUGGESTIONS_CATEGORIES,
   UNIVERSES,
@@ -139,11 +145,14 @@ export default async function PageCategories() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate font-semibold">{c.nom}</p>
+                <div className="mt-1">
+                  <SelectPublic
+                    univers={c.univers}
+                    estEnfant={c.parentId != null}
+                    action={changerPublicCategorie.bind(null, c.id)}
+                  />
+                </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  <span className="font-semibold text-vert">
-                    {UNIVERS_LABELS[c.univers as Universe]}
-                  </span>
-                  {" · "}
                   {c.parent ? `Dans ${c.parent.nom} · ` : ""}{c._count.produits} produit(s)
                 </p>
               </div>
@@ -181,8 +190,12 @@ export default async function PageCategories() {
                         {c.nom}
                       </span>
                     </td>
-                    <td className="text-vert font-medium">
-                      {UNIVERS_LABELS[c.univers as Universe]}
+                    <td>
+                      <SelectPublic
+                        univers={c.univers}
+                        estEnfant={c.parentId != null}
+                        action={changerPublicCategorie.bind(null, c.id)}
+                      />
                     </td>
                     <td className="text-muted-foreground">{c.parent?.nom ?? "—"}</td>
                     <td className="num">{c._count.produits}</td>

@@ -156,6 +156,37 @@ export async function modifierCategorie(id: number, formData: FormData) {
   revaliderCategories();
 }
 
+/** Change le public d'une catégorie racine — ses sous-catégories
+ *  suivent dans la même transaction (règle d'héritage du public). */
+export async function changerPublicCategorie(id: number, univers: string) {
+  await requireAdmin();
+  const prisma = getPrisma();
+  if (!["enfants", "hommes", "femmes", "accessoires"].includes(univers))
+    throw new Error("Public invalide");
+  const cat = await prisma.category.findUniqueOrThrow({ where: { id } });
+  if (cat.parentId != null)
+    throw new Error("Le public d'une sous-catégorie suit celui de son parent");
+
+  await prisma.$transaction([
+    prisma.category.update({
+      where: { id },
+      data: { univers: univers as typeof cat.univers },
+    }),
+    prisma.category.updateMany({
+      where: { parentId: id },
+      data: { univers: univers as typeof cat.univers },
+    }),
+  ]);
+  await logAudit({
+    action: "categorie.public",
+    entiteType: "Category",
+    entiteId: id,
+    avant: { univers: cat.univers },
+    apres: { univers },
+  });
+  revaliderCategories();
+}
+
 export async function basculerCategorie(id: number) {
   await requireAdmin();
   const prisma = getPrisma();
