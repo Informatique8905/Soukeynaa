@@ -1,11 +1,5 @@
 import { getPrisma } from "@/lib/db";
-import { creerCategorie, basculerCategorie, creerSuggestions } from "./actions";
-import {
-  SUGGESTIONS_CATEGORIES,
-  UNIVERSES,
-  UNIVERS_LABELS,
-  type Universe,
-} from "@/lib/constants";
+import { creerCategorie, basculerCategorie } from "./actions";
 import {
   CarteListe,
   CaseLibellee,
@@ -26,14 +20,13 @@ export default async function PageCategories() {
   });
   const racines = categories.filter((c) => !c.parentId);
 
+  const SUGGESTIONS = [
+    "Chaussures", "Sacs", "Robes", "Chemises & T-shirts", "Pantalons", "Jupes",
+    "Ensembles", "Pagnes & Tissus", "Montres", "Bijoux", "Jouets", "Produits de beauté", "Lingerie",
+    "Chapeaux & Casquettes", "Ceintures", "Lunettes",
+  ];
   const existants = new Set(categories.map((c) => c.nom.trim().toLowerCase()));
-  // Suggestions groupées par public : chaque lot ne montre que ce qui
-  // manque — la boutique devient « prête à l'emploi » en un clic.
-  const groupes = SUGGESTIONS_CATEGORIES.map((g) => ({
-    ...g,
-    manquantes: g.noms.filter((n) => !existants.has(n.toLowerCase())),
-  })).filter((g) => g.manquantes.length > 0);
-  const nbSuggestions = groupes.reduce((s, g) => s + g.manquantes.length, 0);
+  const suggestions = SUGGESTIONS.filter((s) => !existants.has(s.toLowerCase()));
 
   const etat = (active: boolean) =>
     active ? <Pastille ton="vert">Active</Pastille> : <Pastille ton="gris">Inactive</Pastille>;
@@ -60,29 +53,17 @@ export default async function PageCategories() {
       <Panneau titre="Nouvelle catégorie">
         <form
           action={creerCategorie}
-          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_8rem_1.2fr_5rem_auto_auto]"
+          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.4fr_6rem_auto_auto]"
         >
           <Champ label="Nom">
             <input name="nom" required className={champ} />
-          </Champ>
-          <Champ
-            label="Public"
-            aide="Une sous-catégorie reprend le public de son parent"
-          >
-            <select name="univers" className={champ}>
-              {UNIVERSES.map((u) => (
-                <option key={u} value={u}>
-                  {UNIVERS_LABELS[u]}
-                </option>
-              ))}
-            </select>
           </Champ>
           <Champ label="Parent">
             <select name="parent" className={champ}>
               <option value="">Aucun (catégorie racine)</option>
               {racines.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nom} ({UNIVERS_LABELS[c.univers as Universe]})
+                  {c.nom}
                 </option>
               ))}
             </select>
@@ -95,37 +76,20 @@ export default async function PageCategories() {
           </CaseLibellee>
           <button className={bouton("primaire")}>Ajouter</button>
         </form>
-        {groupes.length > 0 && (
+        {suggestions.length > 0 && (
           <div className="mt-4 border-t border-border pt-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Catégories prêtes à l&apos;emploi, un clic pour ajouter
-              </p>
-              <form action={creerSuggestions}>
-                <button className={bouton("secondaire", "sm")}>
-                  Tout ajouter ({nbSuggestions})
-                </button>
-              </form>
-            </div>
-            <div className="mt-3 space-y-3">
-              {groupes.map((g) => (
-                <div key={g.univers}>
-                  <p className="mb-1.5 text-xs font-bold text-vert-fonce">
-                    {UNIVERS_LABELS[g.univers]}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {g.manquantes.map((s) => (
-                      <form key={s} action={creerCategorie}>
-                        <input type="hidden" name="nom" value={s} />
-                        <input type="hidden" name="univers" value={g.univers} />
-                        <input type="hidden" name="active" value="on" />
-                        <button className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:border-vert hover:bg-vert-clair hover:text-vert-fonce">
-                          + {s}
-                        </button>
-                      </form>
-                    ))}
-                  </div>
-                </div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Suggestions fréquentes, un clic pour ajouter
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {suggestions.map((s) => (
+                <form key={s} action={creerCategorie}>
+                  <input type="hidden" name="nom" value={s} />
+                  <input type="hidden" name="active" value="on" />
+                  <button className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:border-vert hover:bg-vert-clair hover:text-vert-fonce">
+                    + {s}
+                  </button>
+                </form>
               ))}
             </div>
           </div>
@@ -140,10 +104,6 @@ export default async function PageCategories() {
               <div className="min-w-0">
                 <p className="truncate font-semibold">{c.nom}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  <span className="font-semibold text-vert">
-                    {UNIVERS_LABELS[c.univers as Universe]}
-                  </span>
-                  {" · "}
                   {c.parent ? `Dans ${c.parent.nom} · ` : ""}{c._count.produits} produit(s)
                 </p>
               </div>
@@ -165,7 +125,6 @@ export default async function PageCategories() {
               <thead>
                 <tr>
                   <th>Nom</th>
-                  <th>Public</th>
                   <th>Parent</th>
                   <th className="num">Produits</th>
                   <th>État</th>
@@ -180,9 +139,6 @@ export default async function PageCategories() {
                         {c.parentId && <span aria-hidden className="h-px w-3 bg-border" />}
                         {c.nom}
                       </span>
-                    </td>
-                    <td className="text-vert font-medium">
-                      {UNIVERS_LABELS[c.univers as Universe]}
                     </td>
                     <td className="text-muted-foreground">{c.parent?.nom ?? "—"}</td>
                     <td className="num">{c._count.produits}</td>

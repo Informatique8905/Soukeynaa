@@ -6,7 +6,6 @@ import { requireAdmin } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
 import { categorieSchema } from "@/lib/validation";
-import { SUGGESTIONS_CATEGORIES } from "@/lib/constants";
 import { signalerChangement } from "@/lib/events";
 
 function revaliderCategories() {
@@ -37,23 +36,19 @@ export async function creerCategorie(formData: FormData) {
   const prisma = getPrisma();
   const parsed = categorieSchema.safeParse({
     nom: formData.get("nom"),
-    univers: formData.get("univers"),
     parent: formData.get("parent") || null,
     ordre: Number(formData.get("ordre") ?? 0),
     active: formData.get("active") === "on",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
-  const { nom, parent, ordre, active } = parsed.data;
-  let { univers } = parsed.data;
+  const { nom, univers, parent, ordre, active } = parsed.data;
 
-  // Max 2 niveaux (CDC 4.6) — et le public d'une sous-catégorie suit
-  // toujours celui de sa racine (cohérence recherche/filtres).
+  // Max 2 niveaux (CDC 4.6)
   if (parent) {
     const p = await prisma.category.findUnique({ where: { id: parent } });
     if (!p || p.parentId) {
       throw new Error("Sous-catégorie invalide (trop de niveaux)");
     }
-    univers = p.univers;
   }
 
   const cat = await prisma.category.create({
@@ -75,56 +70,18 @@ export async function creerCategorie(formData: FormData) {
   revaliderCategories();
 }
 
-/** Crée d'un coup les catégories types manquantes, réparties par public
- *  (CDC 4.1) — catalogue prêt à l'emploi dès le premier produit. */
-export async function creerSuggestions() {
-  await requireAdmin();
-  const prisma = getPrisma();
-  const existants = new Set(
-    (await prisma.category.findMany({ select: { nom: true } })).map((c) =>
-      c.nom.trim().toLowerCase()
-    )
-  );
-  const aCreer = SUGGESTIONS_CATEGORIES.flatMap((g) =>
-    g.noms
-      .filter((n) => !existants.has(n.toLowerCase()))
-      .map((nom) => ({ nom, univers: g.univers }))
-  );
-  for (const s of aCreer) {
-    await prisma.category.create({
-      data: {
-        nom: s.nom,
-        slug: await slugUnique(slugify(s.nom)),
-        univers: s.univers,
-        active: true,
-      },
-    });
-  }
-  if (aCreer.length) {
-    await logAudit({
-      action: "categorie.suggestions",
-      entiteType: "Category",
-      entiteId: 0,
-      apres: { nombre: aCreer.length },
-    });
-  }
-  revaliderCategories();
-}
-
 export async function modifierCategorie(id: number, formData: FormData) {
   await requireAdmin();
   const prisma = getPrisma();
   const avant = await prisma.category.findUniqueOrThrow({ where: { id } });
   const parsed = categorieSchema.safeParse({
     nom: formData.get("nom"),
-    univers: formData.get("univers"),
     parent: formData.get("parent") || null,
     ordre: Number(formData.get("ordre") ?? 0),
     active: formData.get("active") === "on",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
-  const { nom, parent, ordre, active } = parsed.data;
-  let { univers } = parsed.data;
+  const { nom, univers, parent, ordre, active } = parsed.data;
 
   if (parent) {
     if (parent === id) throw new Error("Une catégorie ne peut pas être son propre parent");
@@ -132,7 +89,6 @@ export async function modifierCategorie(id: number, formData: FormData) {
     if (!p || p.parentId) {
       throw new Error("Sous-catégorie invalide");
     }
-    univers = p.univers;
   }
 
   await prisma.category.update({

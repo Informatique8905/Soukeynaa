@@ -10,46 +10,31 @@ export async function GET(req: Request) {
 
   const prisma = getPrisma();
   const filtre = { contains: q, mode: "insensitive" as const };
-  const [categories, catsTerme] = await Promise.all([
+  const [categories, produits] = await Promise.all([
     prisma.category.findMany({
       where: { active: true, nom: filtre },
       orderBy: { nom: "asc" },
       take: 4,
       select: { slug: true, nom: true },
     }),
-    // Catégories (et sous-catégories) dont le nom correspond : les
-    // produits qui les ont en catégorie secondaire remontent aussi
-    prisma.category.findMany({
+    prisma.product.findMany({
       where: {
-        active: true,
-        OR: [{ nom: filtre }, { parent: { nom: filtre } }],
+        statut: "publie",
+        OR: [
+          { nom: filtre },
+          { categorie: { nom: filtre } },
+          { categorie: { parent: { nom: filtre } } },
+        ],
       },
-      select: { id: true },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+      select: {
+        slug: true,
+        nom: true,
+        categorie: { select: { nom: true } },
+      },
     }),
   ]);
-  const produits = await prisma.product.findMany({
-    where: {
-      statut: "publie",
-      OR: [
-        { nom: filtre },
-        { categorie: { nom: filtre } },
-        { categorie: { parent: { nom: filtre } } },
-        ...catsTerme.map((c) => ({
-          caracteristiques: {
-            path: ["categoriesSupp"],
-            array_contains: [c.id],
-          },
-        })),
-      ],
-    },
-    orderBy: { createdAt: "desc" },
-    take: 6,
-    select: {
-      slug: true,
-      nom: true,
-      categorie: { select: { nom: true } },
-    },
-  });
 
   return NextResponse.json({
     categories,

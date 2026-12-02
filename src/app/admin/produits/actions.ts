@@ -49,10 +49,6 @@ function lireFormulaire(formData: FormData) {
       ? Number(formData.get("prixReduit"))
       : undefined,
     categorie: Number(formData.get("categorie")),
-    categoriesSupp: formData
-      .getAll("categoriesSupp")
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0),
     univers: formData.get("univers"),
     aVariantes: formData.get("aVariantes") === "on",
     variantes: [],
@@ -61,13 +57,6 @@ function lireFormulaire(formData: FormData) {
     statut: formData.get("statut"),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
-  // Doublons et catégorie principale éliminés — une catégorie n'a pas
-  // à être à la fois principale et secondaire
-  parsed.data.categoriesSupp = [
-    ...new Set(
-      parsed.data.categoriesSupp.filter((c) => c !== parsed.data.categorie)
-    ),
-  ];
   // Chaque élément JSON est validé — le client peut envoyer n'importe quoi
   const images = z
     .array(imageProduitSchema)
@@ -80,28 +69,10 @@ function lireFormulaire(formData: FormData) {
   return { data: parsed.data, images, variantes };
 }
 
-// Chaque catégorie (principale + secondaires) doit exister, être active
-// et correspondre au public du produit — sinon les entrées par public
-// et la recherche deviennent incohérentes.
-async function verifierCategories(univers: string, ids: number[]) {
-  const cats = await getPrisma().category.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, active: true, univers: true },
-  });
-  if (cats.length !== ids.length || cats.some((c) => !c.active))
-    throw new Error("Catégorie invalide");
-  if (cats.some((c) => c.univers !== univers))
-    throw new Error("La catégorie ne correspond pas au public choisi");
-}
-
 export async function creerProduit(formData: FormData) {
   await requireAdmin();
   const prisma = getPrisma();
   const { data, images, variantes } = lireFormulaire(formData);
-  await verifierCategories(data.univers, [
-    data.categorie,
-    ...data.categoriesSupp,
-  ]);
 
   const produit = await prisma.product.create({
     data: {
@@ -113,9 +84,6 @@ export async function creerProduit(formData: FormData) {
       categorieId: data.categorie,
       univers: data.univers,
       images: images as unknown as Prisma.InputJsonValue,
-      caracteristiques: {
-        categoriesSupp: data.categoriesSupp,
-      } as Prisma.InputJsonValue,
       aVariantes: data.aVariantes,
       stock: data.aVariantes ? 0 : data.stock,
       poids: data.poids ?? null,
@@ -153,10 +121,6 @@ export async function modifierProduit(id: number, formData: FormData) {
     include: { variantes: true },
   });
   const { data, images, variantes } = lireFormulaire(formData);
-  await verifierCategories(data.univers, [
-    data.categorie,
-    ...data.categoriesSupp,
-  ]);
 
   await prisma.$transaction(async (tx) => {
     await tx.product.update({
@@ -170,11 +134,6 @@ export async function modifierProduit(id: number, formData: FormData) {
         categorieId: data.categorie,
         univers: data.univers,
         images: images as unknown as Prisma.InputJsonValue,
-        // Fusion : les autres clés de caracteristiques sont préservées
-        caracteristiques: {
-          ...((avant.caracteristiques as Record<string, unknown>) ?? {}),
-          categoriesSupp: data.categoriesSupp,
-        } as Prisma.InputJsonValue,
         aVariantes: data.aVariantes,
         stock: data.aVariantes ? 0 : data.stock,
         poids: data.poids ?? null,
