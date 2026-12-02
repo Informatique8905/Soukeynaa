@@ -398,22 +398,11 @@ export async function envoyerBonCommande(
 
 // Copie du bon à la boutique : même document que le client, envoyé dès
 // qu'une commande devient ferme — à la livraison à la création, en ligne
-// après paiement confirmé (décision métier, CDC 12.4). Destinataires :
-// ADMIN_EMAIL (admin technique) + adresse boutique (BOUTIQUE.email) —
-// la boutique ne reçoit QUE les bons de commande ; les autres alertes
-// admin (anomalies, annulations) restent sur ADMIN_EMAIL seul.
+// après paiement confirmé (décision métier, CDC 12.4). Destinataire
+// unique : l'adresse boutique (BOUTIQUE.email) — pas ADMIN_EMAIL, qui ne
+// sert qu'aux alertes techniques éventuelles (anomalies, échecs d'envoi).
 export async function envoyerBonAdmin(commandeId: number) {
-  const destinataires = [
-    ...new Set(
-      [process.env.ADMIN_EMAIL, BOUTIQUE.email].filter(
-        (e): e is string => Boolean(e)
-      )
-    ),
-  ];
-  if (destinataires.length === 0) {
-    console.warn("[email] aucun destinataire admin — copie du bon non envoyee");
-    return;
-  }
+  const destinataires = [BOUTIQUE.email];
   const prisma = getPrisma();
   const c = await prisma.order.findUnique({
     where: { id: commandeId },
