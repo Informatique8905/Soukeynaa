@@ -35,7 +35,7 @@ export function CarrouselBannieres({
   };
 
   return (
-    <section aria-label="Bannières" className="mt-4">
+    <section aria-label="Bannières" className="mt-4 motion-safe:animate-entree [animation-delay:90ms]">
       <div
         ref={rail}
         onScroll={auScroll}

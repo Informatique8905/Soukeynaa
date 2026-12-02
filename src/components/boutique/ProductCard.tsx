@@ -83,18 +83,21 @@ export function ProductCard({ p }: { p: CarteProduit }) {
         <p className="mt-0.5 line-clamp-2 min-h-10 text-sm font-bold leading-snug text-noir">
           {p.nom}
         </p>
-        <div className="mt-1.5 flex items-end justify-between gap-2">
+        <div className="mt-1.5">
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
             <span className="whitespace-nowrap text-[15px] font-extrabold text-vert">{fcfa(p.prixAffiche)}</span>
             {p.prixAffiche < p.prix && (
               <span className="whitespace-nowrap text-xs text-gris-fonce line-through">{p.prix.toLocaleString("fr-FR")}</span>
             )}
           </p>
-          <BoutonAjoutRapide
-            produitId={p.id}
-            actif={p.aVariantes === false}
-            stock={p.stock}
-          />
+          <div className="mt-2 flex justify-end">
+            <BoutonAjoutRapide
+              produitId={p.id}
+              actif={p.aVariantes === false}
+              stock={p.stock}
+              aVariantes={p.aVariantes}
+            />
+          </div>
         </div>
       </div>
     </Link>

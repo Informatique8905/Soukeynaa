@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, SlidersHorizontal } from "lucide-react";
 
 /** Pilule de recherche d'accueil : le placeholder tourne en verticale entre
  * les vraies catégories de la boutique (ex. « Rechercher « Robes » »). */
@@ -20,12 +19,11 @@ export function PiluleRecherche({ exemples }: { exemples: string[] }) {
   }, [exemples.length]);
 
   return (
-    <div className="mt-4 flex items-center gap-2.5">
+    <div className="mt-4 flex items-center gap-2.5 motion-safe:animate-entree [animation-delay:60ms]">
       <Link
         href="/recherche"
         className="press group flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white py-3.5 pl-4 pr-3 text-sm text-gris-fonce shadow-[0_10px_28px_-20px_rgb(23_21_18/0.35)] ring-1 ring-black/5 hover:ring-vert/40"
       >
-        <Search className="size-4 shrink-0 text-vert" aria-hidden />
         <span className="relative flex-1 overflow-hidden">
           {/* Réserve la hauteur d'une ligne */}
           <span className="invisible block truncate">Rechercher…</span>
@@ -40,16 +38,16 @@ export function PiluleRecherche({ exemples }: { exemples: string[] }) {
             </span>
           ))}
         </span>
-        <span className="hidden shrink-0 rounded-full bg-vert-clair px-2.5 py-1 text-[11px] font-semibold text-vert sm:inline">
+        <span className="shrink-0 rounded-full bg-vert-clair px-3 py-1.5 text-[11px] font-extrabold text-vert">
           Rechercher
         </span>
       </Link>
       <Link
         href="/recherche"
         aria-label="Ouvrir les filtres de recherche"
-        className="press grid size-12 shrink-0 place-items-center rounded-full bg-noir text-white shadow-lg shadow-noir/20 transition hover:bg-vert"
+        className="press grid h-12 shrink-0 place-items-center rounded-full bg-noir px-4 text-xs font-extrabold text-white shadow-lg shadow-noir/20 transition hover:bg-vert"
       >
-        <SlidersHorizontal className="size-4" aria-hidden />
+        Filtres
       </Link>
     </div>
   );

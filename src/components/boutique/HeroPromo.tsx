@@ -2,7 +2,6 @@
 
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { CompteRebours } from "./CompteRebours";
 
 /** Bannière promo de l’accueil, animée à l’entrée. */
@@ -68,7 +67,6 @@ export function HeroPromo({
             className="press shine mt-4 inline-flex items-center gap-1.5 rounded-full bg-vert px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-vert/25 hover:bg-vert-fonce"
           >
             Voir les offres
-            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
           {finPromo && (
             <p className="mt-3 inline-flex rounded-full bg-white/55 px-2.5 py-1 text-[11px] font-semibold text-gris-fonce">

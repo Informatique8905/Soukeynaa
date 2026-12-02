@@ -2,33 +2,43 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus, X } from "lucide-react";
 import { ajouterAuPanier } from "@/app/(boutique)/panier/actions";
 import { deltaPanier } from "./BadgePanier";
 
-/** Plus des cartes produit : ajout réel en un tap pour les articles sans
- * variantes ; simple affordance visuelle quand un choix taille/couleur est requis. */
+/** Action des cartes produit : ajout réel en un tap pour les articles sans
+ * variantes ; libellé d'orientation quand un choix taille/couleur est requis. */
 export function BoutonAjoutRapide({
   produitId,
   actif,
   stock,
+  aVariantes,
 }: {
   produitId?: number;
   actif: boolean;
   stock?: number;
+  aVariantes?: boolean;
 }) {
   const router = useRouter();
   const [etat, setEtat] = useState<"neutre" | "envoi" | "ok" | "erreur">("neutre");
   const classes =
-    "grid size-9 shrink-0 place-items-center rounded-full bg-vert text-white shadow-md shadow-vert/25 transition group-hover:bg-vert-fonce disabled:opacity-45";
+    "grid h-9 shrink-0 place-items-center rounded-full bg-vert px-3.5 text-[11px] font-extrabold text-white shadow-md shadow-vert/25 transition group-hover:bg-vert-fonce disabled:opacity-45";
 
   if (!actif || produitId === undefined) {
     return (
       <span aria-hidden className={classes}>
-        <Plus className="size-4" />
+        {aVariantes ? "Choisir" : "Voir"}
       </span>
     );
   }
+
+  const label =
+    etat === "ok"
+      ? "Ajouté"
+      : etat === "erreur"
+        ? "Indisponible"
+        : etat === "envoi"
+          ? "Ajout…"
+          : "Ajouter";
 
   return (
     <button
@@ -55,13 +65,7 @@ export function BoutonAjoutRapide({
       }}
       className={`press ${classes}`}
     >
-      {etat === "ok" ? (
-        <Check className="size-4" aria-hidden />
-      ) : etat === "erreur" ? (
-        <X className="size-4" aria-hidden />
-      ) : (
-        <Plus className="size-4" aria-hidden />
-      )}
+      {label}
     </button>
   );
 }

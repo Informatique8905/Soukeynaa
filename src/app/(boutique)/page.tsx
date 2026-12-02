@@ -1,11 +1,4 @@
 import Link from "next/link";
-import {
-  Baby,
-  Gem,
-  Shirt,
-  Sparkles,
-  UserRound,
-} from "lucide-react";
 import { HeroPromo } from "@/components/boutique/HeroPromo";
 import {
   categoriesAccueil,
@@ -40,30 +33,10 @@ type ProduitBase = {
 };
 
 const ENTREES_PUBLICS = [
-  {
-    u: "femmes",
-    label: "Femmes",
-    icone: Sparkles,
-    classe: "bg-dore-clair text-bordeaux",
-  },
-  {
-    u: "hommes",
-    label: "Hommes",
-    icone: Shirt,
-    classe: "bg-vert-clair text-vert",
-  },
-  {
-    u: "enfants",
-    label: "Enfants",
-    icone: Baby,
-    classe: "bg-gris text-noir",
-  },
-  {
-    u: "accessoires",
-    label: "Accessoires",
-    icone: Gem,
-    classe: "bg-bordeaux/10 text-bordeaux",
-  },
+  { u: "femmes", label: "Femmes" },
+  { u: "hommes", label: "Hommes" },
+  { u: "enfants", label: "Enfants" },
+  { u: "accessoires", label: "Accessoires" },
 ] as const;
 
 function versCartes(
@@ -102,28 +75,25 @@ export default async function Accueil() {
   ]);
 
   const prenom = session?.user?.name?.split(" ")[0] ?? null;
+  const salutation = new Date().getHours() >= 18 ? "Bonsoir," : "Bonjour,";
 
   // Un produit ciblé par une promo dont le prix ne baisse pas réellement
   // (montant > prix, cas limite) ne doit pas figurer dans les offres.
   const cartesPromos = versCartes(promos, actives).filter((c) => c.enPromo);
-  const cartesNouveautes = versCartes(nouveautes, actives);
   const idsEnOffre = new Set(cartesPromos.map((p) => p.id));
+  // Une même nouveauté ne doit pas se répéter dans les offres puis dans la
+  // sélection : on pioche d'abord les produits inédits, puis on complète si
+  // le catalogue est trop petit pour remplir les quatre cartes.
+  const nouveautesBrutes = versCartes(nouveautes, actives);
+  const cartesNouveautes = [
+    ...nouveautesBrutes.filter((p) => !idsEnOffre.has(p.id)),
+    ...nouveautesBrutes.filter((p) => idsEnOffre.has(p.id)),
+  ].slice(0, 4);
 
-  // Cartes catégories : photo dédiée en priorité, sinon image du dernier
-  // produit ou d'un produit d'une sous-catégorie (catégories déjà
-  // filtrées : photo ou produit publié quelque part dans la branche)
-  const cartesCategories = categories.map((cat) => ({
-    slug: cat.slug,
-    nom: cat.nom,
-    image:
-      (cat.image as ImageJson | null)?.url ??
-      (cat.produits[0]?.images as ImageJson[] | undefined)?.[0]?.url ??
-      cat.enfants
-        .flatMap((e) => e.produits)
-        .map((p) => (p.images as ImageJson[] | undefined)?.[0]?.url)
-        .find(Boolean) ??
-      null,
-  }));
+  // Boutons catégories : « Jouets » est volontairement masqué de l'accueil.
+  const cartesCategories = categories
+    .filter((cat) => !/jouet/i.test(`${cat.slug} ${cat.nom}`))
+    .map((cat) => ({ slug: cat.slug, nom: cat.nom }));
 
   // Réduction max affichée sur la bannière
   const maxReduc = cartesPromos.reduce(
@@ -150,10 +120,10 @@ export default async function Accueil() {
   return (
     <main className="mx-auto max-w-7xl px-4 pb-10">
       {/* Salutation */}
-      <div className="flex items-start justify-between gap-4 pt-5">
+      <div className="flex items-start justify-between gap-4 pt-5 motion-safe:animate-entree">
         <div className="min-w-0">
           <p className="text-sm font-medium text-gris-fonce">
-            {prenom ? "Bonjour," : "Bienvenue"}
+            {prenom ? salutation : "Bienvenue"}
           </p>
           <h1 className="mt-0.5 font-sans text-[1.75rem] font-extrabold leading-tight tracking-tight text-noir sm:text-4xl">
             {prenom ?? (
@@ -166,9 +136,9 @@ export default async function Accueil() {
         <Link
           href={session?.user ? "/compte" : "/connexion"}
           aria-label={session?.user ? "Ouvrir mon compte" : "Se connecter"}
-          className="press grid size-11 shrink-0 place-items-center rounded-full bg-white text-sm font-extrabold text-vert shadow-[0_10px_28px_-20px_rgb(23_21_18/0.45)] ring-1 ring-black/5 hover:text-vert-fonce"
+          className="press shrink-0 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-vert shadow-[0_10px_28px_-20px_rgb(23_21_18/0.45)] ring-1 ring-black/5 hover:bg-vert-clair hover:text-vert-fonce"
         >
-          {prenom ? prenom.slice(0, 1).toUpperCase() : <UserRound className="size-4" aria-hidden />}
+          {session?.user ? "Compte" : "Connexion"}
         </Link>
       </div>
 
@@ -228,63 +198,40 @@ export default async function Accueil() {
       )}
 
       {/* Entrées par public : repère immédiat sans connaître les noms (CDC 7.2),
-          puis catégories illustrées dans le même rail façon raccourcis d'app */}
-      <nav
-        aria-label="Explorer par public ou catégorie"
-        className="no-scrollbar -mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible"
-      >
-        {ENTREES_PUBLICS.map((entree) => {
-          const Icone = entree.icone;
-          return (
+          puis catégories en boutons texte — lecture instantanée, sans icônes */}
+      <nav aria-label="Explorer par public ou catégorie" className="mt-6">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:flex-wrap md:overflow-visible">
+          {ENTREES_PUBLICS.map((entree, index) => (
             <Link
               key={entree.u}
               href={`/recherche?u=${entree.u}`}
-              className="press group flex w-[4.8rem] shrink-0 snap-start flex-col items-center gap-2"
+              style={{ animationDelay: `${index * 35}ms` }}
+              className="press shrink-0 rounded-full bg-vert px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-vert/20 transition hover:bg-vert-fonce motion-safe:animate-entree"
             >
-              <span className="grid size-[4.35rem] place-items-center rounded-[1.45rem] bg-white shadow-[0_12px_28px_-22px_rgb(23_21_18/0.5)] ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:ring-vert/30">
-                <span className={`grid size-11 place-items-center rounded-[1rem] ${entree.classe}`}>
-                  <Icone className="size-5" aria-hidden />
-                </span>
-              </span>
-              <span className="max-w-full truncate text-xs font-bold text-noir">
-                {entree.label}
-              </span>
+              {entree.label}
             </Link>
-          );
-        })}
-        {cartesCategories.map((cat) => (
-          <Link
-            key={cat.slug}
-            href={`/categorie/${cat.slug}`}
-            transitionTypes={["nav-forward"]}
-            className="press group flex w-[4.8rem] shrink-0 snap-start flex-col items-center gap-2"
-          >
-            <span className="grid size-[4.35rem] place-items-center overflow-hidden rounded-[1.45rem] bg-white p-1.5 shadow-[0_12px_28px_-22px_rgb(23_21_18/0.5)] ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:ring-vert/30">
-              {cat.image ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={cloud(cat.image, 240) ?? cat.image}
-                  alt={cat.nom}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full rounded-[1rem] object-cover transition duration-500 group-hover:scale-110"
-                />
-              ) : (
-                <span className="grid size-11 place-items-center rounded-[1rem] bg-vert-clair text-lg font-extrabold text-vert">
-                  {cat.nom.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-            </span>
-            <span className="max-w-full truncate text-xs font-bold text-noir">
-              {cat.nom}
-            </span>
-          </Link>
-        ))}
+          ))}
+        </div>
+        {cartesCategories.length > 0 && (
+          <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
+            {cartesCategories.map((cat, index) => (
+              <Link
+                key={cat.slug}
+                href={`/categorie/${cat.slug}`}
+                transitionTypes={["nav-forward"]}
+                style={{ animationDelay: `${(index + ENTREES_PUBLICS.length) * 35}ms` }}
+                className="press shrink-0 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-noir shadow-sm ring-1 ring-black/5 transition hover:bg-vert-clair hover:text-vert hover:ring-vert/30 motion-safe:animate-entree"
+              >
+                {cat.nom}
+              </Link>
+            ))}
+          </div>
+        )}
       </nav>
 
       {/* Offres du moment */}
       {cartesPromos.length > 0 && (
-        <section id="offres" className="mt-8 scroll-mt-20">
+        <section id="offres" className="mt-8 scroll-mt-20 motion-safe:animate-entree">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-sans text-xl font-extrabold tracking-tight text-noir">
@@ -301,7 +248,7 @@ export default async function Accueil() {
               Tout voir
             </Link>
           </div>
-          <div className="no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pt-1">
+          <div className="no-scrollbar mt-4 flex snap-x snap-proximity gap-3 overflow-x-auto pb-3 pt-1">
             {cartesPromos.map((p, i) => (
               <DealCard key={p.slug} p={p} categorie={promos[i]?.categorie.nom} />
             ))}
@@ -311,7 +258,7 @@ export default async function Accueil() {
 
       {/* Nouveautés */}
       {cartesNouveautes.length > 0 && (
-        <section className="mt-9">
+        <section className="mt-9 motion-safe:animate-entree">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-sans text-xl font-extrabold tracking-tight text-noir">
