@@ -8,6 +8,58 @@ export type Role = (typeof ROLES)[number];
 export const UNIVERSES = ["enfants", "hommes", "femmes", "accessoires"] as const;
 export type Universe = (typeof UNIVERSES)[number];
 
+export const UNIVERS_LABELS: Record<Universe, string> = {
+  enfants: "Enfants",
+  hommes: "Hommes",
+  femmes: "Femmes",
+  accessoires: "Accessoires",
+};
+
+/** Catégories prêtes à l'emploi, réparties par public — proposées en un
+ *  clic (ou en un lot) dans /admin/categories. Le public d'une catégorie
+ *  guide son choix à la création d'un produit et rend la recherche
+ *  client cohérente (« robe » → Robes → articles Femmes). */
+export const SUGGESTIONS_CATEGORIES: { univers: Universe; noms: string[] }[] = [
+  {
+    univers: "femmes",
+    noms: [
+      "Robes",
+      "Ensembles femme",
+      "Jupes",
+      "Chemisiers & Tops",
+      "Chaussures femme",
+      "Sacs à main",
+      "Lingerie",
+      "Pagnes & Tissus",
+      "Beauté & soins",
+    ],
+  },
+  {
+    univers: "hommes",
+    noms: [
+      "Chemises & T-shirts",
+      "Pantalons homme",
+      "Costumes & Vestes",
+      "Chaussures homme",
+    ],
+  },
+  {
+    univers: "enfants",
+    noms: ["Filles", "Garçons", "Bébés", "Jouets"],
+  },
+  {
+    univers: "accessoires",
+    noms: [
+      "Montres",
+      "Bijoux",
+      "Ceintures",
+      "Lunettes",
+      "Chapeaux & Casquettes",
+      "Maroquinerie",
+    ],
+  },
+];
+
 /** Statuts produit — section 5.6 */
 export const PRODUCT_STATUSES = ["publie", "brouillon", "desactive"] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];

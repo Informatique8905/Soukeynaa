@@ -20,6 +20,7 @@ interface Categorie {
   id: number;
   nom: string;
   parentId: number | null;
+  univers: string;
 }
 
 interface Variante {
@@ -84,6 +85,10 @@ export function ProduitForm({
   const compteurVariante = useRef(initial?.variantes?.length ?? 0);
   const [images, setImages] = useState<ImageProduit[]>(initial?.images ?? []);
   const [erreur, setErreur] = useState("");
+  // Le public pilote la liste des catégories proposées : seules celles
+  // du public choisi sont affichées (indexation cohérente côté boutique).
+  const [univers, setUnivers] = useState(initial?.univers ?? "femmes");
+  const categoriesDuPublic = categories.filter((c) => c.univers === univers);
 
   function ajouterVariante() {
     compteurVariante.current += 1;
@@ -295,7 +300,8 @@ export function ProduitForm({
                       name="univers"
                       value={p.value}
                       required
-                      defaultChecked={(initial?.univers ?? "femmes") === p.value}
+                      checked={univers === p.value}
+                      onChange={() => setUnivers(p.value)}
                       className="peer sr-only"
                     />
                     <span className="block rounded-lg border border-border px-3 py-2 text-center text-sm font-semibold text-muted-foreground transition peer-checked:border-vert peer-checked:bg-vert-clair peer-checked:text-vert-fonce">
@@ -305,16 +311,21 @@ export function ProduitForm({
                 ))}
               </div>
             </Champ>
-            <Champ label="Catégorie *">
+            <Champ
+              label="Catégorie *"
+              aide={`Catégories du public « ${PUBLICS.find((p) => p.value === univers)?.label} »`}
+            >
+              {/* key : changer de public réinitialise le choix */}
               <select
+                key={univers}
                 name="categorie"
                 required
                 defaultValue={initial?.categorieId}
-                disabled={categories.length === 0}
+                disabled={categoriesDuPublic.length === 0}
                 className={champ}
               >
                 <option value="">Choisir une catégorie</option>
-                {categories.map((c) => (
+                {categoriesDuPublic.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.parentId ? "\u00a0\u00a0\u00a0\u00a0" : ""}
                     {c.nom}
@@ -322,12 +333,15 @@ export function ProduitForm({
                 ))}
               </select>
             </Champ>
-            {categories.length === 0 && (
-              <Alerte ton="alerte" titre="Aucune catégorie active">
+            {categoriesDuPublic.length === 0 && (
+              <Alerte
+                ton="alerte"
+                titre={`Aucune catégorie pour « ${PUBLICS.find((p) => p.value === univers)?.label} »`}
+              >
                 <Link href="/admin/categories" className={lien}>
-                  Créez une catégorie
+                  Créez ou activez une catégorie
                 </Link>{" "}
-                puis revenez créer le produit.
+                pour ce public (suggestions prêtes à l&apos;emploi), puis revenez.
               </Alerte>
             )}
           </div>

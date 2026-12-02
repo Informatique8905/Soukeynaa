@@ -68,10 +68,23 @@ function lireFormulaire(formData: FormData) {
   return { data: parsed.data, images, variantes };
 }
 
+// La catégorie doit correspondre au public du produit — sinon les
+// entrées par public et la recherche deviennent incohérentes.
+async function verifierCategorie(categorieId: number, univers: string) {
+  const cat = await getPrisma().category.findUnique({
+    where: { id: categorieId },
+    select: { active: true, univers: true },
+  });
+  if (!cat?.active) throw new Error("Catégorie invalide");
+  if (cat.univers !== univers)
+    throw new Error("La catégorie ne correspond pas au public choisi");
+}
+
 export async function creerProduit(formData: FormData) {
   await requireAdmin();
   const prisma = getPrisma();
   const { data, images, variantes } = lireFormulaire(formData);
+  await verifierCategorie(data.categorie, data.univers);
 
   const produit = await prisma.product.create({
     data: {
@@ -119,6 +132,7 @@ export async function modifierProduit(id: number, formData: FormData) {
     include: { variantes: true },
   });
   const { data, images, variantes } = lireFormulaire(formData);
+  await verifierCategorie(data.categorie, data.univers);
 
   await prisma.$transaction(async (tx) => {
     await tx.product.update({

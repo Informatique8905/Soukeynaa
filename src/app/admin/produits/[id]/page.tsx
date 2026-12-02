@@ -27,7 +27,7 @@ export default async function ModifierProduit({
     prisma.category.findMany({
       where: { active: true },
       orderBy: [{ parentId: "asc" }, { ordre: "asc" }, { nom: "asc" }],
-      select: { id: true, nom: true, parentId: true },
+      select: { id: true, nom: true, parentId: true, univers: true },
     }),
   ]);
   if (!produit) notFound();
