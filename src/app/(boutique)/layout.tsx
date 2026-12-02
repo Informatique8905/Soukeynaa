@@ -4,7 +4,6 @@ import { ChevronDown, ShoppingCart } from "lucide-react";
 import { auth } from "@/auth";
 import { getSettings } from "@/lib/settings";
 import { getCart } from "@/lib/cart";
-import { promotionsActives } from "@/lib/pricing";
 import { NavBas } from "@/components/boutique/NavBas";
 import { Splash } from "@/components/boutique/Splash";
 import { MotionRoot } from "@/components/motion/MotionRoot";
@@ -13,7 +12,6 @@ import { RetourHaut } from "@/components/boutique/RetourHaut";
 import { LienFavoris } from "@/components/boutique/LienFavoris";
 import { BadgePanier } from "@/components/boutique/BadgePanier";
 import { EnTete } from "@/components/boutique/EnTete";
-import { BannierePromo } from "@/components/boutique/BannierePromo";
 import { TikTokIcon } from "@/components/boutique/TikTokIcon";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { BOUTIQUE } from "@/lib/constants";
@@ -47,11 +45,10 @@ export default async function BoutiqueLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, cart, settings, promos] = await Promise.all([
+  const [session, cart, settings] = await Promise.all([
     auth(),
     getCart(),
     getSettings(),
-    promotionsActives(),
   ]);
   // Badge : simple somme des quantités, sans enrichir chaque ligne
   const panierCount =
@@ -84,12 +81,6 @@ export default async function BoutiqueLayout({
           ))}
         </div>
       </div>
-      {/* Bandeau promo : la promotion qui finit le plus tôt, avec son
-          compte à rebours — visible sur toutes les pages tant qu'une
-          promo est en cours */}
-      <BannierePromo
-        promos={promos.map((p) => ({ nom: p.nom, fin: p.fin.toISOString() }))}
-      />
       {/* En-tête façon app : se compacte, se masque en descendant et
           revient en remontant (le contenu respire, la nav reste à portée) */}
       <EnTete>

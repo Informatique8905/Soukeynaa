@@ -98,28 +98,6 @@ export async function modifierPromotion(id: number, formData: FormData) {
   signalerChangement({ catalogue: true });
 }
 
-/** Arrête en une fois toutes les promos arrivées à leur fin mais encore
- *  marquées actives — updateMany conditionnel, atomique. */
-export async function arreterTerminees() {
-  await requireAdmin();
-  const prisma = getPrisma();
-  const res = await prisma.promotion.updateMany({
-    where: { active: true, fin: { lt: new Date() } },
-    data: { active: false },
-  });
-  if (res.count > 0) {
-    await logAudit({
-      action: "promotion.arret-groupe",
-      entiteType: "Promotion",
-      entiteId: 0,
-      apres: { nombre: res.count },
-    });
-  }
-  revalidatePath("/admin/promotions");
-  updateTag("catalogue");
-  signalerChangement({ catalogue: true });
-}
-
 export async function basculerPromotion(id: number) {
   await requireAdmin();
   const prisma = getPrisma();

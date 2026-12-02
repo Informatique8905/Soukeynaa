@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { getPrisma } from "@/lib/db";
 import { dateHeureFr, dureeTexte } from "@/lib/format";
-import { arreterTerminees, basculerPromotion } from "./actions";
+import { basculerPromotion } from "./actions";
 import { FormPromotion } from "./FormPromotion";
 import {
   CarteListe,
@@ -31,9 +31,9 @@ const ETAT_LABELS: Record<string, string> = {
 export default async function PagePromotions({
   searchParams,
 }: {
-  searchParams: Promise<{ etat?: string; edit?: string; copie?: string }>;
+  searchParams: Promise<{ etat?: string; edit?: string }>;
 }) {
-  const { etat, edit, copie } = await searchParams;
+  const { etat, edit } = await searchParams;
   const prisma = getPrisma();
   const [promotions, produits, categories] = await Promise.all([
     prisma.promotion.findMany({ orderBy: { createdAt: "desc" } }),
@@ -49,28 +49,26 @@ export default async function PagePromotions({
   ]);
   const now = new Date();
 
-  // ?edit=N pré-remplit le formulaire (CDC 6.5 : modification des promos) ;
-  // ?copie=N pré-remplit aussi mais crée une nouvelle promo (dates à choisir).
-  const cibleDe = (p: (typeof promotions)[number]) => ({
-    nom: p.nom,
-    type: p.type,
-    valeur: p.valeur,
-    portee: p.portee,
-    cibleIds: p.portee === "produits" ? p.produitIds : p.categorieIds,
-    debut: p.debut.toISOString(),
-    fin: p.fin.toISOString(),
-  });
-  const trouve = (v?: string) =>
-    Number.isInteger(Number(v)) && Number(v) > 0
-      ? promotions.find((p) => p.id === Number(v))
-      : undefined;
-  const aEditer = trouve(edit);
-  const aCopier = aEditer ? undefined : trouve(copie);
-  const initiales = aEditer
-    ? cibleDe(aEditer)
-    : aCopier
-      ? { ...cibleDe(aCopier), debut: "", fin: "" }
-      : null;
+  // ?edit=N pré-remplit le formulaire (CDC 6.5 : modification des promos)
+  const editId = Number(edit);
+  const promoEdit = Number.isInteger(editId)
+    ? promotions.find((p) => p.id === editId)
+    : undefined;
+  const aEditer = promoEdit
+    ? {
+        id: promoEdit.id,
+        nom: promoEdit.nom,
+        type: promoEdit.type,
+        valeur: promoEdit.valeur,
+        portee: promoEdit.portee,
+        cibleIds:
+          promoEdit.portee === "produits"
+            ? promoEdit.produitIds
+            : promoEdit.categorieIds,
+        debut: promoEdit.debut.toISOString(),
+        fin: promoEdit.fin.toISOString(),
+      }
+    : null;
 
   type Promo = (typeof promotions)[number];
 
@@ -144,13 +142,6 @@ export default async function PagePromotions({
       >
         Modifier
       </Link>
-      <Link
-        href={`/admin/promotions?copie=${p.id}`}
-        className={bouton("fantome", "sm")}
-        title="Pré-remplit le formulaire pour recréer cette promo"
-      >
-        Dupliquer
-      </Link>
       <form action={basculerPromotion.bind(null, p.id)}>
         <button className={bouton(p.active ? "secondaire" : "primaire", "sm")}>
           {p.active ? "Arrêter" : "Réactiver"}
@@ -174,14 +165,9 @@ export default async function PagePromotions({
 
       <div className="flex flex-wrap items-center gap-1.5">
         {nbAArreter > 0 && (
-          <form action={arreterTerminees}>
-            <button
-              className={bouton("secondaire", "sm", "h-9 border-vert/40 text-vert")}
-              title="Arrête en une fois toutes les promotions arrivées à leur fin"
-            >
-              Tout arrêter ({nbAArreter})
-            </button>
-          </form>
+          <Pastille ton="vert" className="h-9 px-3.5 text-xs font-semibold">
+            {nbAArreter} à arrêter
+          </Pastille>
         )}
         {FILTRES.map((e) => {
           const actif = etat === e || (!etat && !e);
@@ -203,29 +189,20 @@ export default async function PagePromotions({
       </div>
 
       <Panneau
-        titre={
-          aEditer
-            ? `Modifier « ${aEditer.nom} »`
-            : aCopier
-              ? `Dupliquer « ${aCopier.nom} »`
-              : "Nouvelle promotion"
-        }
+        titre={aEditer ? `Modifier « ${aEditer.nom} »` : "Nouvelle promotion"}
         description={
           aEditer
             ? "Les dates, la valeur et les cibles sont ajustables — l'état actif/arrêté est préservé."
-            : aCopier
-              ? "Même valeur et mêmes cibles — choisissez la nouvelle période."
-              : "Les champs marqués * sont obligatoires — la promo démarre et s'arrête seule aux dates choisies."
+            : "Les champs marqués * sont obligatoires — la promo démarre et s'arrête seule aux dates choisies."
         }
       >
         {/* key : l'état interne (cibles, dates) se réinitialise quand on
             passe d'une promo à l'autre ou retour à la création */}
         <FormPromotion
-          key={aEditer ? `e${aEditer.id}` : aCopier ? `c${aCopier.id}` : "nouvelle"}
+          key={aEditer?.id ?? "nouvelle"}
           produits={produits}
           categories={categories}
-          id={aEditer?.id}
-          initiales={initiales}
+          promo={aEditer}
         />
       </Panneau>
 
