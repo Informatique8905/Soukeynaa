@@ -2,18 +2,14 @@
 
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { CompteRebours } from "./CompteRebours";
 
 /** Bannière promo de l’accueil, animée à l’entrée. */
 export function HeroPromo({
   reduction,
   visuel,
-  finPromo,
 }: {
   reduction: number;
   visuel: string | null;
-  /** Fin de la promo la plus proche (ISO) — compte à rebours sous le CTA. */
-  finPromo?: string | null;
 }) {
   const root = useRef<HTMLElement>(null);
 
@@ -68,11 +64,6 @@ export function HeroPromo({
           >
             Voir les offres
           </Link>
-          {finPromo && (
-            <p className="mt-3 text-[11px] font-semibold text-white/75">
-              <CompteRebours fin={finPromo} prefixe="Les offres se terminent dans" />
-            </p>
-          )}
         </div>
         {visuel && (
           <div className="float relative shrink-0">

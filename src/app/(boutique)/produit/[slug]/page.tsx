@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { produitParSlug, similairesProduit } from "@/lib/catalogue";
-import { prixAvecPromos, prixEffectif, promoDe, promotionsActives } from "@/lib/pricing";
-import { CompteRebours } from "@/components/boutique/CompteRebours";
+import { prixAvecPromos, prixEffectif, promotionsActives } from "@/lib/pricing";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { FicheProduit } from "@/components/boutique/FicheProduit";
 
@@ -34,9 +33,6 @@ export default async function ProduitPage({
     )
     .slice(0, 10);
 
-  // Promotion à l'honneur : nom + compte à rebours si elle porte le prix
-  const promo = promoDe(produit, promos);
-
   return (
     <main className="motion-safe:animate-entree">
       <nav
@@ -54,13 +50,6 @@ export default async function ProduitPage({
         >
           {produit.categorie.nom}
         </Link>
-        {promo && (
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-bordeaux px-3 py-1.5 text-[11px] font-bold text-white shadow-sm">
-            {promo.nom}
-            <span aria-hidden>·</span>
-            <CompteRebours fin={promo.fin.toISOString()} prefixe="fin dans" />
-          </span>
-        )}
       </nav>
 
       <FicheProduit
@@ -73,7 +62,6 @@ export default async function ProduitPage({
         images={(produit.images as ImageJson[]) ?? []}
         aVariantes={produit.aVariantes}
         stock={produit.stock}
-        promoTexte={promo ? `Promo : ${promo.nom}` : undefined}
         variantes={produit.variantes.map((v) => ({
           id: v.id,
           taille: v.taille,

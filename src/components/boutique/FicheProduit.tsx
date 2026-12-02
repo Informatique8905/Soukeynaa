@@ -89,7 +89,6 @@ export function FicheProduit({
   stock,
   variantes,
   produitId,
-  promoTexte,
 }: {
   nom: string;
   description: string;
@@ -101,8 +100,6 @@ export function FicheProduit({
   stock: number;
   variantes: LigneVariante[];
   produitId: number;
-  /** Libellé de la promo en cours (ex. « Promo : Soldes ») — affiché en chip. */
-  promoTexte?: string;
 }) {
   const router = useRouter();
   const [fav, setFav] = useState(false);
@@ -152,8 +149,6 @@ export function FicheProduit({
       .map((i) => cloud(i.url, 800) ?? i.url!);
     const img = (k: number) => (urls.length ? urls[k % urls.length] : "");
     const barre = prixBase && prixBase > prix ? prixBase : undefined;
-    // La promo en cours rejoint les pastilles d'info (« Promo : Soldes »).
-    const chips = promoTexte ? [promoTexte, ...CHIPS] : CHIPS;
 
     // Article sans variantes : l'orbite fait défiler ses vues, pas de sélecteur.
     if (!aVariantes || variantes.length === 0) {
@@ -175,7 +170,7 @@ export function FicheProduit({
             categorie,
             boutique: "SOUKEYNA · Abidjan",
             description,
-            chips,
+            chips: CHIPS,
             checks: CHECKS,
             accent: pastel("#7b1e3b"),
           }),
@@ -223,7 +218,7 @@ export function FicheProduit({
         categorie,
         boutique: "SOUKEYNA · Abidjan",
         description,
-        chips,
+        chips: CHIPS,
         checks: CHECKS,
         accent: hex ? pastel(hex) : pastel("#7b1e3b"),
         swatch: hex,
