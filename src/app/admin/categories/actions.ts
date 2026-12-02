@@ -114,7 +114,10 @@ export async function creerSuggestions() {
 export async function modifierCategorie(id: number, formData: FormData) {
   await requireAdmin();
   const prisma = getPrisma();
-  const avant = await prisma.category.findUniqueOrThrow({ where: { id } });
+  const avant = await prisma.category.findUniqueOrThrow({
+    where: { id },
+    include: { _count: { select: { enfants: true } } },
+  });
   const parsed = categorieSchema.safeParse({
     nom: formData.get("nom"),
     univers: formData.get("univers"),
@@ -128,6 +131,10 @@ export async function modifierCategorie(id: number, formData: FormData) {
 
   if (parent) {
     if (parent === id) throw new Error("Une catégorie ne peut pas être son propre parent");
+    // Une racine avec des sous-catégories ne peut pas devenir enfant —
+    // ses enfants deviendraient des petits-enfants (max 2 niveaux).
+    if (avant._count.enfants > 0)
+      throw new Error("Cette catégorie a des sous-catégories : elle doit rester racine");
     const p = await prisma.category.findUnique({ where: { id: parent } });
     if (!p || p.parentId) {
       throw new Error("Sous-catégorie invalide");
@@ -183,6 +190,52 @@ export async function changerPublicCategorie(id: number, univers: string) {
     entiteId: id,
     avant: { univers: cat.univers },
     apres: { univers },
+  });
+  revaliderCategories();
+}
+
+/** Monte/descend la catégorie dans son groupe (même parent, même public) —
+ *  l'ordre pilote l'affichage boutique (accueil, navigation). */
+export async function deplacerCategorie(id: number, sens: "haut" | "bas") {
+  await requireAdmin();
+  const prisma = getPrisma();
+  const cat = await prisma.category.findUniqueOrThrow({ where: { id } });
+  const freres = await prisma.category.findMany({
+    where: { parentId: cat.parentId, univers: cat.univers },
+    orderBy: [{ ordre: "asc" }, { nom: "asc" }],
+    select: { id: true },
+  });
+  const i = freres.findIndex((c) => c.id === id);
+  const j = sens === "haut" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= freres.length) return;
+  [freres[i], freres[j]] = [freres[j], freres[i]];
+  await prisma.$transaction(
+    freres.map((c, idx) =>
+      prisma.category.update({ where: { id: c.id }, data: { ordre: idx } })
+    )
+  );
+  revaliderCategories();
+}
+
+/** Suppression autorisée uniquement si la catégorie est vide — les
+ *  produits et sous-catégories rattachés doivent être déplacés avant. */
+export async function supprimerCategorie(id: number) {
+  await requireAdmin();
+  const prisma = getPrisma();
+  const cat = await prisma.category.findUniqueOrThrow({
+    where: { id },
+    include: { _count: { select: { produits: true, enfants: true } } },
+  });
+  if (cat._count.produits > 0)
+    throw new Error("Impossible : la catégorie contient des produits");
+  if (cat._count.enfants > 0)
+    throw new Error("Impossible : la catégorie a des sous-catégories");
+  await prisma.category.delete({ where: { id } });
+  await logAudit({
+    action: "categorie.supprimee",
+    entiteType: "Category",
+    entiteId: id,
+    avant: { nom: cat.nom },
   });
   revaliderCategories();
 }

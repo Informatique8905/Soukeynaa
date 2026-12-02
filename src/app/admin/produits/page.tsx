@@ -15,15 +15,16 @@ import {
   lien,
 } from "@/components/admin/ui";
 import { PRODUCT_STATUS_LABELS } from "@/lib/constants";
+import { categoriesDe } from "@/lib/pricing";
 
 const FILTRES = ["", "publie", "brouillon", "desactive"] as const;
 
 export default async function PageProduits({
   searchParams,
 }: {
-  searchParams: Promise<{ statut?: string }>;
+  searchParams: Promise<{ statut?: string; categorie?: string }>;
 }) {
-  const { statut } = await searchParams;
+  const { statut, categorie } = await searchParams;
   const prisma = getPrisma();
   const tous = await prisma.product.findMany({
     orderBy: { createdAt: "desc" },
@@ -42,7 +43,22 @@ export default async function PageProduits({
     p.statut === "publie" && stockDe(p) === 0;
   const nbRupture = tous.filter(enRupture).length;
 
-  const produits = statut ? tous.filter((p) => p.statut === statut) : tous;
+  // Filtre par catégorie — utilisé par les liens « produits » de
+  // /admin/categories.
+  const categorieId = categorie ? Number(categorie) : null;
+  const catFiltree = categorieId
+    ? await prisma.category.findUnique({
+        where: { id: categorieId },
+        select: { nom: true },
+      })
+    : null;
+
+  // Le filtre inclut les produits dont c'est une catégorie secondaire.
+  const produits = tous.filter(
+    (p) =>
+      (!statut || p.statut === statut) &&
+      (categorieId == null || categoriesDe(p).includes(categorieId))
+  );
   produits.sort((a, b) => Number(enRupture(b)) - Number(enRupture(a)));
   const iPremierSansRupture = produits.findIndex((p) => !enRupture(p));
   const aDeuxGroupes =
@@ -91,7 +107,7 @@ export default async function PageProduits({
     <div className="flex flex-col gap-6">
       <EnTetePage
         titre="Produits"
-        description={`${produits.length} produit${produits.length > 1 ? "s" : ""} au catalogue`}
+        description={`${produits.length} produit${produits.length > 1 ? "s" : ""} au catalogue${catFiltree ? ` · catégorie ${catFiltree.nom}` : ""}`}
         actions={
           <Link href="/admin/produits/nouveau" className={bouton("primaire")}>
             <Plus />
