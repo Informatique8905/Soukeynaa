@@ -6,6 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { UNIVERSES, type Universe } from "@/lib/constants";
 import { ProductCard } from "@/components/boutique/ProductCard";
 import { BarreRecherche } from "@/components/boutique/BarreRecherche";
+import { CompteRebours } from "@/components/boutique/CompteRebours";
 
 export const metadata = { title: "Recherche" };
 
@@ -141,6 +142,26 @@ export default async function RecherchePage({
           );
         })}
       </div>
+
+      {/* Promos en cours : nom + compte à rebours — le client voit
+          quelles campagnes tournent et quand elles finissent */}
+      {enPromo && promos.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {promos.map((p) => (
+            <span
+              key={p.id}
+              className="inline-flex items-center gap-1.5 rounded-full bg-vert-clair px-3 py-1.5 text-xs font-semibold text-vert-fonce ring-1 ring-vert/20"
+            >
+              {p.nom}
+              <CompteRebours
+                fin={p.fin.toISOString()}
+                prefixe="· fin dans"
+                className="text-vert"
+              />
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Résultats */}
       {terme || enPromo || univers ? (

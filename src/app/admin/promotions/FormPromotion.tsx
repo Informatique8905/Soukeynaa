@@ -5,15 +5,16 @@ import Link from "next/link";
 import { creerPromotion, modifierPromotion } from "./actions";
 import { Champ, bouton, champ, caseACocher } from "@/components/admin/ui";
 
-export type PromoEditable = {
-  id: number;
+/** Valeurs de pré-remplissage — utilisé par l'édition (id présent) et
+ *  par la duplication (pas d'id : nouvelle promo pré-remplie). */
+export type PromoInitiales = {
   nom: string;
   type: string;
   valeur: number;
   portee: string;
   cibleIds: number[];
-  debut: string; // ISO
-  fin: string; // ISO
+  debut: string; // ISO ou "" si à choisir
+  fin: string;
 };
 
 // Durées rapides : vente flash classique à campagne d'un mois.
@@ -33,20 +34,25 @@ function versInput(d: Date) {
 export function FormPromotion({
   produits,
   categories,
-  promo,
+  id,
+  initiales,
 }: {
   produits: { id: number; nom: string; categorieId: number }[];
   categories: { id: number; nom: string }[];
-  promo?: PromoEditable | null;
+  /** Présent = modification de la promo n°id ; absent = création. */
+  id?: number;
+  initiales?: PromoInitiales | null;
 }) {
-  const [portee, setPortee] = useState(promo?.portee ?? "produits");
+  const [portee, setPortee] = useState(initiales?.portee ?? "produits");
   const [cibles, setCibles] = useState<Set<number>>(
-    () => new Set(promo?.cibleIds ?? [])
+    () => new Set(initiales?.cibleIds ?? [])
   );
   const [debut, setDebut] = useState(
-    promo ? versInput(new Date(promo.debut)) : ""
+    initiales?.debut ? versInput(new Date(initiales.debut)) : ""
   );
-  const [fin, setFin] = useState(promo ? versInput(new Date(promo.fin)) : "");
+  const [fin, setFin] = useState(
+    initiales?.fin ? versInput(new Date(initiales.fin)) : ""
+  );
   const [filtre, setFiltre] = useState("");
 
   const options = portee === "produits" ? produits : categories;
@@ -76,7 +82,7 @@ export function FormPromotion({
     });
   }
 
-  const action = promo ? modifierPromotion.bind(null, promo.id) : creerPromotion;
+  const action = id !== undefined ? modifierPromotion.bind(null, id) : creerPromotion;
 
   return (
     <form
@@ -87,7 +93,7 @@ export function FormPromotion({
         <input
           name="nom"
           required
-          defaultValue={promo?.nom}
+          defaultValue={initiales?.nom}
           className={champ}
           placeholder="Ex. Soldes de fin d'année"
         />
@@ -96,7 +102,7 @@ export function FormPromotion({
         <select
           name="type"
           required
-          defaultValue={promo?.type ?? "pourcentage"}
+          defaultValue={initiales?.type ?? "pourcentage"}
           className={champ}
         >
           <option value="pourcentage">Pourcentage (%)</option>
@@ -109,7 +115,7 @@ export function FormPromotion({
           type="number"
           min={1}
           required
-          defaultValue={promo?.valeur}
+          defaultValue={initiales?.valeur}
           className={champ}
         />
       </Champ>
@@ -214,13 +220,13 @@ export function FormPromotion({
       </Champ>
 
       <div className="flex items-center justify-end gap-2 sm:col-span-2 lg:col-span-4">
-        {promo && (
+        {initiales && (
           <Link href="/admin/promotions" className={bouton("fantome")}>
             Annuler
           </Link>
         )}
         <button className={bouton("primaire")} disabled={cibles.size === 0}>
-          {promo ? "Mettre à jour" : "Créer la promotion"}
+          {id !== undefined ? "Mettre à jour" : "Créer la promotion"}
         </button>
       </div>
     </form>
