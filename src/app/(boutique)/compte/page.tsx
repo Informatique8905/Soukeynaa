@@ -55,7 +55,7 @@ export default async function PageCompte() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       {/* Profil */}
-      <div data-reveal className="relative flex items-center gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-vert to-vert-fonce p-5 text-white shadow-xl shadow-vert/20">
+      <div className="relative flex items-center gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-vert to-vert-fonce p-5 text-white shadow-xl shadow-vert/20">
         <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 size-36 rounded-full bg-white/10" />
         <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-lg font-extrabold text-vert shadow-md">
           {initiales || "C"}
@@ -91,7 +91,7 @@ export default async function PageCompte() {
       />
 
       {/* Commandes */}
-      <h2 data-reveal="left" className="mt-8 flex items-center gap-2 text-lg font-extrabold text-noir">
+      <h2 className="mt-8 flex items-center gap-2 text-lg font-extrabold text-noir">
 Mes commandes
       </h2>
       {commandes.length === 0 ? (
@@ -104,7 +104,7 @@ Mes commandes
       ) : (
         <ul className="mt-4 space-y-3">
           {commandes.map((c) => (
-            <li key={c.id} data-reveal>
+            <li key={c.id}>
               <Link
                 href={`/commande/${c.reference}`}
                 transitionTypes={["nav-forward"]}
@@ -126,7 +126,6 @@ Mes commandes
                     </span>
                   </div>
                 </div>
-                <span className="shrink-0 text-gris-fonce transition-transform group-hover:translate-x-1 group-hover:text-vert">→</span>
               </Link>
             </li>
           ))}

@@ -31,7 +31,6 @@ export function ProductCard({ p }: { p: CarteProduit }) {
       href={`/produit/${p.slug}`}
       transitionTypes={["nav-forward"]}
       prefetch={true}
-      data-reveal
       className="cv-auto lift press group block rounded-3xl bg-white p-2 shadow-sm ring-1 ring-black/5"
     >
       <div className="zoom-scroll relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-gris">

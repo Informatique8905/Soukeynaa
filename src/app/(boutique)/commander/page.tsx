@@ -123,7 +123,7 @@ export default async function CommanderPage() {
         </div>
 
         {/* Récapitulatif (CDC 9.2) */}
-        <aside className="md:sticky md:top-24 md:col-span-2" data-reveal="scale">
+        <aside className="md:sticky md:top-24 md:col-span-2">
           <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
             <h2 className="flex items-center justify-between font-extrabold">
               Récapitulatif

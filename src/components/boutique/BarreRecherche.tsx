@@ -90,7 +90,6 @@ export function BarreRecherche({
     <form
       ref={boite}
       action="/recherche"
-      data-reveal
       className="group relative mt-4"
       autoComplete="off"
       role="search"

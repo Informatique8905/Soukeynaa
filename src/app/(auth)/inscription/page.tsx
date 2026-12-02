@@ -65,7 +65,6 @@ export default function PageInscription() {
 
       {/* Carte qui chevauche le bandeau visuel */}
       <div
-        data-reveal="scale"
         className="relative z-10 -mt-10 rounded-[1.75rem] bg-white p-6 shadow-xl shadow-noir/10 ring-1 ring-black/5"
       >
         <h1 className="text-center text-xl font-extrabold text-noir">

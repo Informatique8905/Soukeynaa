@@ -17,7 +17,6 @@ export function DealCard({ p, categorie }: { p: CarteProduit; categorie?: string
       href={`/produit/${p.slug}`}
       transitionTypes={["nav-forward"]}
       prefetch={true}
-      data-reveal="scale"
       className="cv-auto lift press group relative flex w-40 shrink-0 snap-start flex-col items-center overflow-hidden rounded-3xl bg-gradient-to-br from-vert to-vert-fonce p-3 pt-4 text-center text-white shadow-md shadow-vert/20 md:w-44"
     >
       <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-white/10 transition-transform duration-700 group-hover:scale-150" />

@@ -53,18 +53,8 @@ export function ChampAuth({
 export function EnTeteAuth() {
   return (
     <div
-      data-reveal
       className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-vert-fonce via-vert to-[#2e9d66] px-6 pb-16 pt-10 text-center shadow-lg shadow-vert/20"
     >
-      {/* Décors doux — bulles floutées, aucune image externe */}
-      <div
-        aria-hidden
-        className="absolute -left-16 -top-16 size-48 rounded-full bg-vert-clair/15 blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="absolute -bottom-20 -right-14 size-56 rounded-full bg-dore/20 blur-2xl"
-      />
       <div
         aria-hidden
         className="absolute right-8 top-10 size-20 rounded-full border border-white/15"

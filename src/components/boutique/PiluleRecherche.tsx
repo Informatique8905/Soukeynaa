@@ -22,7 +22,6 @@ export function PiluleRecherche({ exemples }: { exemples: string[] }) {
   return (
     <Link
       href="/recherche"
-      data-reveal
       className="press group mt-4 flex items-center gap-3 rounded-full bg-white py-3.5 pl-4 pr-3 text-sm text-gris-fonce shadow-sm ring-1 ring-black/5 hover:ring-vert/40"
     >
       <Search className="size-4 shrink-0 opacity-60" aria-hidden />

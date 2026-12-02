@@ -110,7 +110,7 @@ export default async function Accueil() {
   return (
     <main className="mx-auto max-w-7xl px-4 pb-10">
       {/* Salutation */}
-      <div className="pt-5" data-reveal="left">
+      <div className="pt-5">
         <p className="text-sm text-gris-fonce">
           {prenom ? `Bonjour, ${prenom}` : "Bienvenue"}
         </p>
@@ -149,7 +149,6 @@ export default async function Accueil() {
           <Link
             key={p.u}
             href={`/recherche?u=${p.u}`}
-            data-reveal
             className="press shrink-0 snap-start rounded-full bg-vert px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-vert-fonce"
           >
             {p.label}
@@ -160,7 +159,6 @@ export default async function Accueil() {
             key={c.slug}
             href={`/categorie/${c.slug}`}
             transitionTypes={["nav-forward"]}
-            data-reveal
             className="press shrink-0 snap-start rounded-full bg-white px-4 py-2.5 text-xs font-bold text-noir shadow-sm ring-1 ring-black/5 transition hover:text-vert hover:ring-vert/40"
           >
             {c.nom}
@@ -187,7 +185,6 @@ export default async function Accueil() {
               <Link
                 key={i}
                 href={b.lien}
-                data-reveal
                 className="zoom-scroll lift press relative h-36 w-full min-w-0 shrink-0 snap-start overflow-hidden rounded-3xl shadow-sm sm:h-44"
               >
                 {img}
@@ -195,7 +192,6 @@ export default async function Accueil() {
             ) : (
               <div
                 key={i}
-                data-reveal
                 className="zoom-scroll relative h-36 w-full min-w-0 shrink-0 snap-start overflow-hidden rounded-3xl shadow-sm sm:h-44"
               >
                 {img}
@@ -207,7 +203,7 @@ export default async function Accueil() {
 
       {/* Bannière promo animée (SVG) */}
       {cartesPromos.length > 0 && (
-        <div data-reveal="blur">
+        <div>
           <HeroPromo
           reduction={maxReduc}
           visuel={visuelPromo ? (cloud(visuelPromo, 360) ?? visuelPromo) : null}
@@ -219,14 +215,13 @@ export default async function Accueil() {
       {/* Catégories en cartes illustrées */}
       {cartesCategories.length > 0 && (
         <section className="mt-8">
-          <h2 data-reveal="left" className="font-display text-xl font-bold text-noir">Nos catégories</h2>
+          <h2 className="font-display text-xl font-bold text-noir">Nos catégories</h2>
           <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-4 md:overflow-visible xl:grid-cols-8">
             {cartesCategories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/categorie/${cat.slug}`}
                 transitionTypes={["nav-forward"]}
-                data-reveal
                 className="zoom-scroll lift press group relative h-44 w-36 shrink-0 snap-start overflow-hidden rounded-3xl bg-vert shadow-sm md:h-48 md:w-auto"
               >
                 {cat.image ? (
@@ -254,7 +249,7 @@ export default async function Accueil() {
       {/* Offres du moment */}
       {cartesPromos.length > 0 && (
         <section id="offres" className="mt-10 scroll-mt-20">
-          <div data-reveal="left" className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between">
             <div>
               <h2 className="font-display text-xl font-bold text-noir">
                 Offres du moment
@@ -267,7 +262,7 @@ export default async function Accueil() {
               href="/recherche?promo=1"
               className="press group inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-vert hover:bg-vert-clair"
             >
-              Tout voir →
+              Tout voir
             </Link>
           </div>
           <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 pt-1">
@@ -281,7 +276,7 @@ export default async function Accueil() {
       {/* Nouveautés */}
       {cartesNouveautes.length > 0 && (
         <section className="mt-10">
-          <div data-reveal="left" className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between">
             <div>
               <h2 className="font-display text-xl font-bold text-noir">
                 Fraîchement arrivés
@@ -294,7 +289,7 @@ export default async function Accueil() {
               href="/recherche"
               className="press group inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-vert hover:bg-vert-clair"
             >
-              Tout voir →
+              Tout voir
             </Link>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">

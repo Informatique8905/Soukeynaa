@@ -168,7 +168,7 @@ export default async function CommandePage({
       <div className="mt-5 flex max-w-2xl flex-col gap-4">
           {/* Clôture : disque animé + titre rassurant (CDC confirmation) */}
           {!annulee && (
-            <div data-reveal className="pt-1 text-center">
+            <div className="pt-1 text-center">
               <SuccesAnime ton={confirmee ? "vert" : "ambre"} />
               <h1 className="mt-3 font-display text-[24px] font-bold tracking-tight text-noir">
                 {confirmee ? "Commande confirmée" : "Commande enregistrée"}
@@ -188,7 +188,7 @@ export default async function CommandePage({
 
           {/* Suivi */}
           {!annulee && (
-            <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 print:hidden">
+            <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 print:hidden">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-extrabold text-noir">Suivi</h2>
                 {commande.delaiLivraison && (
@@ -205,7 +205,7 @@ export default async function CommandePage({
           )}
 
           {/* Adresse */}
-          <section data-reveal className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 print:hidden">
+          <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5 print:hidden">
             <p className="text-sm font-bold text-noir">
               Livraison à {commande.communeNom}
             </p>
@@ -224,7 +224,7 @@ export default async function CommandePage({
           {/* Recap avant paiement : tant que le bon complet n'est pas visible,
               le client revoit quand meme ce qu'il s'apprete a payer. */}
           {proprietaire && !bonVisible && !annulee && (
-            <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 print:hidden">
+            <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 print:hidden">
               <h2 className="text-sm font-extrabold text-noir">Votre commande</h2>
               <ul className="mt-2 divide-y divide-black/5">
                 {commande.lignes.map((l, i) => (
@@ -314,7 +314,7 @@ export default async function CommandePage({
             href="/"
             className="press flex items-center justify-center rounded-full py-2 text-sm font-semibold text-vert hover:bg-vert-clair print:hidden"
           >
-            Continuer mes achats →
+            Continuer mes achats
           </Link>
         </div>
     </main>

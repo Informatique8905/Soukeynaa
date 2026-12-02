@@ -9,7 +9,6 @@ export function PageLegale({
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1
-        data-reveal="left"
         className="font-display text-2xl font-bold tracking-tight text-noir"
       >
         {titre}
@@ -28,7 +27,6 @@ export function SectionLegale({
 }) {
   return (
     <section
-      data-reveal
       className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5"
     >
       <h2 className="text-sm font-extrabold text-noir">{titre}</h2>

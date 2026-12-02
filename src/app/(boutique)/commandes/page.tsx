@@ -101,7 +101,6 @@ function CarteCommande({
 
   return (
     <li
-      data-reveal
       className={`rounded-3xl bg-white shadow-sm ${
         attentePaiement ? "ring-2 ring-vert/40" : "ring-1 ring-black/5"
       } ${annulee ? "opacity-70" : ""}`}
@@ -188,9 +187,6 @@ function CarteCommande({
             </span>
           </div>
         </div>
-        <span className="shrink-0 text-gris-fonce transition-transform group-hover:translate-x-1 group-hover:text-vert">
-          →
-        </span>
       </Link>
       {annulable && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-black/5 px-4 py-1.5">
@@ -201,8 +197,8 @@ function CarteCommande({
               className="press py-1 text-xs font-bold text-vert hover:text-vert-fonce"
             >
               {tentativeEnCours
-                ? "Reprendre le paiement →"
-                : "Finaliser le paiement →"}
+                ? "Reprendre le paiement"
+                : "Finaliser le paiement"}
             </Link>
           ) : (
             <span />
@@ -261,7 +257,7 @@ export default async function CommandesPage({
     <main className="mx-auto max-w-4xl px-4 py-6">
       {/* Statuts à jour sans rechargement manuel (commandes en cours) */}
       <RafraichirAuto actif={actives.length > 0} ms={4000} />
-      <div data-reveal="left">
+      <div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-noir">Vos commandes</h1>
         <p className="mt-1 text-sm text-gris-fonce">
           Suivi en temps réel, de la commande à la livraison
@@ -269,7 +265,7 @@ export default async function CommandesPage({
       </div>
 
       {/* Recherche par référence — commande invité (CDC 8.2) */}
-      <div data-reveal className="mt-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5">
+      <div className="mt-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-black/5">
         <p className="mb-2.5 text-xs font-semibold text-gris-fonce">
           Retrouver une commande par sa référence
         </p>
@@ -287,7 +283,6 @@ export default async function CommandesPage({
         <>
           {!session?.user && (
             <p
-              data-reveal
               className="mt-4 rounded-2xl bg-vert-clair px-4 py-3 text-xs font-medium text-vert-fonce"
             >
               Commandes passées sur cet appareil —{" "}
@@ -308,7 +303,6 @@ export default async function CommandesPage({
           {terminees.length > 0 && (
             <>
               <h2
-                data-reveal
                 className="mt-8 text-[11px] font-bold uppercase tracking-wider text-gris-fonce"
               >
                 Historique
@@ -322,7 +316,6 @@ export default async function CommandesPage({
           )}
           {(page > 1 || suite) && (
             <nav
-              data-reveal
               aria-label="Pagination des commandes"
               className="mt-6 flex items-center justify-between"
             >
@@ -341,7 +334,7 @@ export default async function CommandesPage({
                   href={`/commandes?page=${page + 1}`}
                   className="press rounded-full bg-white px-4 py-2 text-xs font-bold text-noir shadow-sm ring-1 ring-black/10 hover:bg-vert-clair hover:text-vert"
                 >
-                  Plus anciennes →
+                  Plus anciennes
                 </Link>
               )}
             </nav>

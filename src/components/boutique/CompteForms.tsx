@@ -57,7 +57,7 @@ export function CompteForms({
   return (
     <div className="mt-8 grid gap-4 md:grid-cols-2">
       {/* Profil */}
-      <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <h2 className="font-extrabold text-noir">Mes informations</h2>
         <form action={aProfil} className="mt-3 space-y-3">
           <input
@@ -84,7 +84,7 @@ export function CompteForms({
       </section>
 
       {/* Mot de passe */}
-      <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <h2 className="font-extrabold text-noir">Mot de passe</h2>
         <form action={aMdp} className="mt-3 space-y-3">
           <input
@@ -115,7 +115,7 @@ export function CompteForms({
       </section>
 
       {/* Adresses */}
-      <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:col-span-2">
+      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:col-span-2">
         <h2 className="font-extrabold text-noir">Mes adresses</h2>
         {adresses.length > 0 ? (
           <ul className="mt-3 space-y-2">

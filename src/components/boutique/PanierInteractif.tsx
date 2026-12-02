@@ -77,7 +77,6 @@ export function PanierInteractif({ lignes }: { lignes: LignePanier[] }) {
         {optimistes.map((l) => (
           <div
             key={l.id}
-            data-reveal
             className="group flex items-center gap-3.5 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-black/5 transition-shadow hover:shadow-md"
           >
             <Link
@@ -138,7 +137,7 @@ export function PanierInteractif({ lignes }: { lignes: LignePanier[] }) {
       </div>
 
       {/* Récapitulatif — sticky sur tablette/desktop */}
-      <div data-reveal="scale" className="mt-5 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:sticky md:top-24 md:col-span-2 md:mt-0 md:self-start">
+      <div className="mt-5 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 md:sticky md:top-24 md:col-span-2 md:mt-0 md:self-start">
         <h2 className="font-extrabold text-noir">Récapitulatif</h2>
         <div className="mt-3 space-y-1.5 text-sm text-gris-fonce">
           <div className="flex justify-between">

@@ -4,7 +4,6 @@ import { ChevronDown, ShoppingCart } from "lucide-react";
 import { auth } from "@/auth";
 import { getSettings } from "@/lib/settings";
 import { getCart } from "@/lib/cart";
-import { promotionsActives } from "@/lib/pricing";
 import { NavBas } from "@/components/boutique/NavBas";
 import { Splash } from "@/components/boutique/Splash";
 import { MotionRoot } from "@/components/motion/MotionRoot";
@@ -13,7 +12,6 @@ import { RetourHaut } from "@/components/boutique/RetourHaut";
 import { LienFavoris } from "@/components/boutique/LienFavoris";
 import { BadgePanier } from "@/components/boutique/BadgePanier";
 import { EnTete } from "@/components/boutique/EnTete";
-import { BannierePromo } from "@/components/boutique/BannierePromo";
 import { TikTokIcon } from "@/components/boutique/TikTokIcon";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { BOUTIQUE , coordonnees} from "@/lib/constants";
@@ -21,7 +19,7 @@ import { BOUTIQUE , coordonnees} from "@/lib/constants";
 const AVANTAGES = [
   "Livraison dans tout Abidjan",
   "Paiement à la livraison",
-  "Wave · Orange Money · MTN · Moov",
+  "Paiement Wave, Orange Money, MTN ou Moov",
   "Paiement en ligne sécurisé",
   "Retours & échanges faciles",
 ];
@@ -47,11 +45,10 @@ export default async function BoutiqueLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [session, cart, settings, promos] = await Promise.all([
+  const [session, cart, settings] = await Promise.all([
     auth(),
     getCart(),
     getSettings(),
-    promotionsActives(),
   ]);
   // Badge : simple somme des quantités, sans enrichir chaque ligne
   const panierCount =
@@ -83,12 +80,6 @@ export default async function BoutiqueLayout({
           ))}
         </div>
       </div>
-      {/* Bandeau promo : la promotion qui finit le plus tôt, avec son
-          compte à rebours — visible sur toutes les pages tant qu'une
-          promo est en cours */}
-      <BannierePromo
-        promos={promos.map((p) => ({ nom: p.nom, fin: p.fin.toISOString() }))}
-      />
       {/* En-tête façon app : se compacte, se masque en descendant et
           revient en remontant (le contenu respire, la nav reste à portée) */}
       <EnTete>
@@ -153,7 +144,6 @@ export default async function BoutiqueLayout({
       <RetourHaut />
 
       <footer className="cv-auto relative mt-10 overflow-hidden rounded-t-[1.5rem] bg-noir text-white md:mt-16 md:rounded-t-[2rem] print:hidden">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-vert/25 blur-3xl" />
 
         {/* Mobile : footer compact, sections repliables */}
         <div className="relative px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5 text-xs md:hidden">
@@ -187,7 +177,7 @@ export default async function BoutiqueLayout({
             </summary>
             <div className="space-y-1 pb-3 opacity-80">
               <p>{BOUTIQUE.adresse}</p>
-              <p>Ouvert · {BOUTIQUE.horaires}</p>
+              <p>Ouvert : {BOUTIQUE.horaires}</p>
               <a
                 href={BOUTIQUE.tiktok}
                 target="_blank"
@@ -268,7 +258,7 @@ export default async function BoutiqueLayout({
 
         {/* Desktop : grille 4 colonnes + barre légale */}
         <div className="relative mx-auto hidden max-w-7xl gap-8 px-4 py-12 text-sm md:grid md:grid-cols-4">
-          <div data-reveal>
+          <div>
             <span className="inline-block rounded-xl bg-white px-3 py-1.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -291,11 +281,11 @@ export default async function BoutiqueLayout({
               <TikTokIcon className="size-4" />
             </a>
           </div>
-          <div data-reveal>
+          <div>
             <p className="font-semibold">La boutique</p>
             <p className="mt-2 opacity-70">{BOUTIQUE.adresse}</p>
             <p className="mt-1.5 text-xs opacity-70">
-              Ouvert · {BOUTIQUE.horaires}
+              Ouvert : {BOUTIQUE.horaires}
             </p>
             <a
               href={BOUTIQUE.tiktok}
@@ -307,7 +297,7 @@ export default async function BoutiqueLayout({
               TikTok {BOUTIQUE.tiktokLabel}
             </a>
           </div>
-          <div data-reveal>
+          <div>
             <p className="font-semibold">Contact & retours</p>
             {tel && <p className="mt-2">Tél : {tel}</p>}
             {wa && <p>WhatsApp : {wa}</p>}
@@ -317,7 +307,7 @@ export default async function BoutiqueLayout({
               (CDC 9.7).
             </p>
           </div>
-          <div data-reveal>
+          <div>
             <p className="font-semibold">Livraison & paiement</p>
             <p className="mt-2 opacity-70">
               Abidjan et environs, tarif fixe selon la commune. Paiement en

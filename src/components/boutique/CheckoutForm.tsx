@@ -254,7 +254,7 @@ export function CheckoutForm({
       </div>
 
       {/* 1 — Coordonnées */}
-      <section id="etape-coordonnees" data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+      <section id="etape-coordonnees" className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <TitreEtape n={1} titre="Vos coordonnées" fait={coordonneesOk} />
         <div className="grid gap-3">
           <Champ label="Nom complet" name="nom" required autoComplete="name" value={infos.nom} onChange={maj("nom")} onBlur={floute("nom")} etat={etatDe("nom")} erreurMsg="Indiquez votre nom complet." />
@@ -269,12 +269,11 @@ export function CheckoutForm({
       </section>
 
       {/* 2 — Livraison : liste ouverte => section au premier plan (les
-          animations data-reveal gardent un transform actif, ce qui
+          animations gardent un transform actif, ce qui
           créait un contexte de pile plaçant la liste derrière la
           section paiement) */}
       <section
         id="etape-livraison"
-        data-reveal
         className={`rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 ${listeOuverte ? "relative z-30" : ""}`}
       >
         <TitreEtape n={2} titre="Où livrer ?" fait={livraisonOk} />
@@ -414,7 +413,7 @@ export function CheckoutForm({
       </section>
 
       {/* 3 — Paiement */}
-      <section data-reveal className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
         <TitreEtape n={3} titre="Comment payer ?" fait={coordonneesOk && livraisonOk} />
         <div role="radiogroup" aria-label="Mode de paiement" className="grid gap-3 sm:grid-cols-2">
           {(
