@@ -15,6 +15,14 @@ export const UNIVERS_LABELS: Record<Universe, string> = {
   accessoires: "Accessoires",
 };
 
+/** Ordre d'affichage des publics (regroupements dans les listes). */
+export const ORDRE_PUBLICS: Universe[] = [
+  "femmes",
+  "hommes",
+  "enfants",
+  "accessoires",
+];
+
 /** Catégories prêtes à l'emploi, réparties par public — proposées en un
  *  clic (ou en un lot) dans /admin/categories. Le public d'une catégorie
  *  guide son choix à la création d'un produit et rend la recherche

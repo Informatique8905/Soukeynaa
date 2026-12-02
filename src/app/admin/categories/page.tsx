@@ -7,10 +7,9 @@ import {
 } from "./actions";
 import { SelectPublic } from "./SelectPublic";
 import {
+  ORDRE_PUBLICS,
   SUGGESTIONS_CATEGORIES,
-  UNIVERSES,
   UNIVERS_LABELS,
-  type Universe,
 } from "@/lib/constants";
 import {
   CarteListe,
@@ -31,6 +30,11 @@ export default async function PageCategories() {
     include: { parent: { select: { nom: true } }, _count: { select: { produits: true, enfants: true } } },
   });
   const racines = categories.filter((c) => !c.parentId);
+  // Liste groupée par public : chaque cible voit ses catégories ensemble.
+  const groupesCategories = ORDRE_PUBLICS.map((u) => ({
+    univers: u,
+    liste: categories.filter((c) => c.univers === u),
+  })).filter((g) => g.liste.length > 0);
 
   const existants = new Set(categories.map((c) => c.nom.trim().toLowerCase()));
   // Suggestions groupées par public : chaque lot ne montre que ce qui
@@ -56,6 +60,52 @@ export default async function PageCategories() {
     <Vide titre="Aucune catégorie">Créez la première à l&apos;aide du formulaire ci-dessus.</Vide>
   );
 
+  const carte = (c: (typeof categories)[number]) => (
+    <CarteListe key={c.id} className={c.parentId ? "ml-4" : undefined}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{c.nom}</p>
+          <div className="mt-1">
+            <SelectPublic
+              univers={c.univers}
+              estEnfant={c.parentId != null}
+              action={changerPublicCategorie.bind(null, c.id)}
+            />
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {c.parent ? `Dans ${c.parent.nom} · ` : ""}{c._count.produits} produit(s)
+          </p>
+        </div>
+        {etat(c.active)}
+      </div>
+      <div className="mt-3 flex justify-end border-t border-border pt-3">{bascule(c)}</div>
+    </CarteListe>
+  );
+
+  const ligne = (c: (typeof categories)[number]) => (
+    <tr key={c.id}>
+      <td className="font-medium">
+        <span className={c.parentId ? "flex items-center gap-2 pl-5" : undefined}>
+          {c.parentId && <span aria-hidden className="h-px w-3 bg-border" />}
+          {c.nom}
+        </span>
+      </td>
+      <td>
+        <SelectPublic
+          univers={c.univers}
+          estEnfant={c.parentId != null}
+          action={changerPublicCategorie.bind(null, c.id)}
+        />
+      </td>
+      <td className="text-muted-foreground">{c.parent?.nom ?? "—"}</td>
+      <td className="num">{c._count.produits}</td>
+      <td>{etat(c.active)}</td>
+      <td>
+        <div className="flex justify-end">{bascule(c)}</div>
+      </td>
+    </tr>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <EnTetePage
@@ -76,7 +126,7 @@ export default async function PageCategories() {
             aide="Une sous-catégorie reprend le public de son parent"
           >
             <select name="univers" className={champ}>
-              {UNIVERSES.map((u) => (
+              {ORDRE_PUBLICS.map((u) => (
                 <option key={u} value={u}>
                   {UNIVERS_LABELS[u]}
                 </option>
@@ -86,11 +136,18 @@ export default async function PageCategories() {
           <Champ label="Parent">
             <select name="parent" className={champ}>
               <option value="">Aucun (catégorie racine)</option>
-              {racines.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nom} ({UNIVERS_LABELS[c.univers as Universe]})
-                </option>
-              ))}
+              {ORDRE_PUBLICS.map((u) => {
+                const du = racines.filter((c) => c.univers === u);
+                return du.length === 0 ? null : (
+                  <optgroup key={u} label={UNIVERS_LABELS[u]}>
+                    {du.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nom}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
             </select>
           </Champ>
           <Champ label="Ordre">
@@ -138,28 +195,15 @@ export default async function PageCategories() {
         )}
       </Panneau>
 
-      {/* Mobile : cartes */}
-      <div className="space-y-3 md:hidden">
-        {categories.map((c) => (
-          <CarteListe key={c.id} className={c.parentId ? "ml-4" : undefined}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{c.nom}</p>
-                <div className="mt-1">
-                  <SelectPublic
-                    univers={c.univers}
-                    estEnfant={c.parentId != null}
-                    action={changerPublicCategorie.bind(null, c.id)}
-                  />
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {c.parent ? `Dans ${c.parent.nom} · ` : ""}{c._count.produits} produit(s)
-                </p>
-              </div>
-              {etat(c.active)}
-            </div>
-            <div className="mt-3 flex justify-end border-t border-border pt-3">{bascule(c)}</div>
-          </CarteListe>
+      {/* Mobile : cartes groupées par public */}
+      <div className="space-y-5 md:hidden">
+        {groupesCategories.map((g) => (
+          <section key={g.univers}>
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-vert-fonce">
+              {UNIVERS_LABELS[g.univers]} · {g.liste.length}
+            </p>
+            <div className="space-y-3">{g.liste.map(carte)}</div>
+          </section>
         ))}
         {categories.length === 0 && <CarteListe className="p-0">{vide}</CarteListe>}
       </div>
@@ -181,31 +225,20 @@ export default async function PageCategories() {
                   <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody>
-                {categories.map((c) => (
-                  <tr key={c.id}>
-                    <td className="font-medium">
-                      <span className={c.parentId ? "flex items-center gap-2 pl-5" : undefined}>
-                        {c.parentId && <span aria-hidden className="h-px w-3 bg-border" />}
-                        {c.nom}
-                      </span>
-                    </td>
-                    <td>
-                      <SelectPublic
-                        univers={c.univers}
-                        estEnfant={c.parentId != null}
-                        action={changerPublicCategorie.bind(null, c.id)}
-                      />
-                    </td>
-                    <td className="text-muted-foreground">{c.parent?.nom ?? "—"}</td>
-                    <td className="num">{c._count.produits}</td>
-                    <td>{etat(c.active)}</td>
-                    <td>
-                      <div className="flex justify-end">{bascule(c)}</div>
+              {groupesCategories.map((g) => (
+                <tbody key={g.univers}>
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="bg-muted/60 py-2 text-xs font-bold uppercase tracking-wider text-vert-fonce"
+                    >
+                      {UNIVERS_LABELS[g.univers]} · {g.liste.length} catégorie
+                      {g.liste.length > 1 ? "s" : ""}
                     </td>
                   </tr>
-                ))}
-              </tbody>
+                  {g.liste.map(ligne)}
+                </tbody>
+              ))}
             </table>
           </div>
         )}

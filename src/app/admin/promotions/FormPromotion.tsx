@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { creerPromotion, modifierPromotion } from "./actions";
 import { Champ, bouton, champ, caseACocher } from "@/components/admin/ui";
+import { ORDRE_PUBLICS, UNIVERS_LABELS } from "@/lib/constants";
 
 /** Valeurs de pré-remplissage — utilisé par l'édition (id présent) et
  *  par la duplication (pas d'id : nouvelle promo pré-remplie). */
@@ -38,7 +39,7 @@ export function FormPromotion({
   initiales,
 }: {
   produits: { id: number; nom: string; categorieId: number }[];
-  categories: { id: number; nom: string }[];
+  categories: { id: number; nom: string; univers: string }[];
   /** Présent = modification de la promo n°id ; absent = création. */
   id?: number;
   initiales?: PromoInitiales | null;
@@ -83,6 +84,23 @@ export function FormPromotion({
   }
 
   const action = id !== undefined ? modifierPromotion.bind(null, id) : creerPromotion;
+
+  function caseCible(o: { id: number; nom: string }) {
+    return (
+      <label
+        key={o.id}
+        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
+      >
+        <input
+          type="checkbox"
+          className={caseACocher}
+          checked={cibles.has(o.id)}
+          onChange={(e) => basculerCible(o.id, e.target.checked)}
+        />
+        <span className="truncate">{o.nom}</span>
+      </label>
+    );
+  }
 
   return (
     <form
@@ -154,20 +172,24 @@ export function FormPromotion({
           />
         </div>
         <div className="mt-2 grid max-h-56 grid-cols-1 gap-0.5 overflow-y-auto rounded-lg border border-border bg-white p-1.5 sm:grid-cols-2">
-          {visibles.map((o) => (
-            <label
-              key={o.id}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-muted"
-            >
-              <input
-                type="checkbox"
-                className={caseACocher}
-                checked={cibles.has(o.id)}
-                onChange={(e) => basculerCible(o.id, e.target.checked)}
-              />
-              <span className="truncate">{o.nom}</span>
-            </label>
-          ))}
+          {portee === "categories"
+            ? ORDRE_PUBLICS.map((u) => {
+                const t = filtre.trim().toLowerCase();
+                const du = categories.filter(
+                  (c) =>
+                    c.univers === u && (!t || c.nom.toLowerCase().includes(t))
+                );
+                if (du.length === 0) return null;
+                return (
+                  <Fragment key={u}>
+                    <p className="col-span-full px-2 pb-0.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-vert-fonce">
+                      {UNIVERS_LABELS[u]}
+                    </p>
+                    {du.map(caseCible)}
+                  </Fragment>
+                );
+              })
+            : visibles.map(caseCible)}
           {visibles.length === 0 && (
             <p className="col-span-full px-2 py-3 text-xs text-muted-foreground">
               Aucun résultat.

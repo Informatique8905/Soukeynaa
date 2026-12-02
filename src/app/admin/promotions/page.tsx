@@ -43,7 +43,7 @@ export default async function PagePromotions({
       orderBy: { nom: "asc" },
     }),
     prisma.category.findMany({
-      select: { id: true, nom: true },
+      select: { id: true, nom: true, univers: true },
       orderBy: { nom: "asc" },
     }),
   ]);
