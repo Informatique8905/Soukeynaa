@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, Tag, History } from "lucide-react";
+import { Search, Tag, History, X } from "lucide-react";
 
 const CLE_RECH = "soukeyna_rech";
 function lireRecentes(): string[] {
@@ -110,6 +110,19 @@ export function BarreRecherche({
         className={`w-full rounded-full bg-white pl-11 text-sm shadow-sm ring-1 ring-black/5 outline-none transition placeholder:text-gris-fonce focus:shadow-lg focus:shadow-vert/10 focus:ring-2 focus:ring-vert ${compact ? "py-3 pr-[4.75rem]" : "py-4 pr-28"}`}
       />
       <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-gris-fonce" aria-hidden />
+      {terme && (
+        <button
+          type="button"
+          aria-label="Effacer la recherche"
+          onClick={() => {
+            setTerme("");
+            setSugg(null);
+          }}
+          className={`press absolute top-1/2 -translate-y-1/2 rounded-full bg-gris p-1.5 text-gris-fonce transition hover:bg-gris-fonce hover:text-white ${compact ? "right-[4.5rem]" : "right-24"}`}
+        >
+          <X className="size-3.5" strokeWidth={2.5} />
+        </button>
+      )}
       <button
         type="submit"
         className={`press absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-vert font-bold text-white hover:bg-vert-fonce ${compact ? "px-3 py-1.5 text-[11px]" : "px-5 py-2.5 text-xs"}`}

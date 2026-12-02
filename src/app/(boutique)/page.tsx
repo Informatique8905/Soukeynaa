@@ -298,7 +298,7 @@ export default async function Accueil() {
               Tout voir
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-4 cascade grid grid-cols-2 gap-3 lg:grid-cols-4">
             {cartesNouveautes.map((p) => (
               <ProductCard
                 key={p.slug}

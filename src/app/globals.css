@@ -729,3 +729,33 @@ html[data-header-cache] .pilules-sticky {
   }
 }
 
+
+
+/* Cascade d'entrée des grilles produits : les cartes montent en fondu
+   les unes après les autres au chargement — pure CSS, aucune révélation
+   au scroll. Désactivée si l'utilisateur préfère réduire les animations. */
+@keyframes cascade-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cascade > * {
+    animation: cascade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cascade > *:nth-child(2) { animation-delay: 0.03s; }
+  .cascade > *:nth-child(3) { animation-delay: 0.06s; }
+  .cascade > *:nth-child(4) { animation-delay: 0.09s; }
+  .cascade > *:nth-child(5) { animation-delay: 0.12s; }
+  .cascade > *:nth-child(6) { animation-delay: 0.15s; }
+  .cascade > *:nth-child(7) { animation-delay: 0.18s; }
+  .cascade > *:nth-child(8) { animation-delay: 0.21s; }
+  .cascade > *:nth-child(9) { animation-delay: 0.23s; }
+  .cascade > *:nth-child(10) { animation-delay: 0.25s; }
+  .cascade > *:nth-child(n+11) { animation-delay: 0.27s; }
+}

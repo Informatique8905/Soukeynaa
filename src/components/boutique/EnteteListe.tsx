@@ -30,7 +30,12 @@ export function EnteteListe({
       <div className="flex items-center gap-2.5 pt-1">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => {
+            // Arrivée directe (lien partagé, favori) : pas d'historique,
+            // le retour renvoie alors vers l'accueil plutôt que nulle part.
+            if (window.history.length > 1) router.back();
+            else router.push("/");
+          }}
           aria-label="Retour"
           className="press grid size-11 shrink-0 place-items-center rounded-full bg-white text-noir shadow-sm ring-1 ring-black/5 transition hover:bg-vert-clair hover:text-vert"
         >

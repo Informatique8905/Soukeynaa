@@ -146,7 +146,7 @@ export default async function ProduitPage({
           <h2 className="font-display text-xl font-bold tracking-tight text-noir">
             Dans la mê catégorie
           </h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="mt-3 cascade grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {similaires.map((p) => {
               const px = prixAvecPromos(p, promos);
               return (

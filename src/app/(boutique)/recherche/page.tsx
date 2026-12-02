@@ -225,7 +225,7 @@ export default async function RecherchePage({
       {terme || enPromo || univers ? (
         produits.length > 0 ? (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="mt-5 cascade grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {produits.map((p) => {
                 const prix = prixAvecPromos(p, promos);
                 return (

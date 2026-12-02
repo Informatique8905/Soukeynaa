@@ -112,7 +112,7 @@ export default async function CategoriePage({
               </h2>
             )}
             <div
-              className={`${g.label ? "mt-3" : "mt-5"} grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5`}
+              className={`${g.label ? "mt-3" : "mt-5"} cascade grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5`}
             >
               {g.liste.map((p) => {
                 const prix = prixAvecPromos(p, promos);
