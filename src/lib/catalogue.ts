@@ -25,11 +25,28 @@ export const CATEGORIE_PUBLIQUE = {
   OR: [{ parentId: null }, { parent: { active: true } }],
 };
 
-/** Cartes catégories de l'accueil (8 premières + image du dernier produit). */
+/** Cartes catégories de l'accueil (8 premières + image du dernier produit).
+ *  Une catégorie n'apparaît que si elle contient au moins un produit
+ *  publié — directement ou via une de ses sous-catégories : pas de carte
+ *  vide, et la section entière disparaît tant que rien n'est publié. */
 export const categoriesAccueil = unstable_cache(
   () =>
     getPrisma().category.findMany({
-      where: { parentId: null, active: true },
+      where: {
+        parentId: null,
+        active: true,
+        OR: [
+          { produits: { some: { statut: "publie" } } },
+          {
+            enfants: {
+              some: {
+                active: true,
+                produits: { some: { statut: "publie" } },
+              },
+            },
+          },
+        ],
+      },
       orderBy: { ordre: "asc" },
       take: 8,
       include: {
@@ -38,6 +55,20 @@ export const categoriesAccueil = unstable_cache(
           orderBy: { createdAt: "desc" },
           take: 1,
           select: { images: true },
+        },
+        // Secours : image du produit d'une sous-catégorie quand la
+        // catégorie racine n'a pas de produit direct
+        enfants: {
+          where: { active: true },
+          orderBy: { ordre: "asc" },
+          select: {
+            produits: {
+              where: { statut: "publie" },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: { images: true },
+            },
+          },
         },
       },
     }),
