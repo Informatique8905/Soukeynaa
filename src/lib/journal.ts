@@ -13,6 +13,8 @@ const LABELS: Record<string, string> = {
   "commande.statut": "Statut de commande changé",
   "commande.delai_livraison": "Délai de livraison renseigné",
   "commande.note_interne": "Note interne modifiée",
+  "commande.bon_renvoye": "Bon de commande renvoyé au client",
+  "utilisateur.connexion": "Connexion à l'administration",
   "commune.creee": "Commune créée",
   "parametres.modifies": "Paramètres modifiés",
   "paiement.valide_manuellement": "Paiement validé manuellement",

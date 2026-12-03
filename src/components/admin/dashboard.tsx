@@ -68,9 +68,12 @@ function LienAction({ href, children }: { href: string; children: React.ReactNod
 export function DashboardAdmin({
   donnees,
   utilisateur = "Administrateur",
+  lienJournal = false,
 }: {
   donnees: DonneesDashboard;
   utilisateur?: string;
+  /** Lien « Tout voir » vers /admin/journal — réservé à l'admin. */
+  lienJournal?: boolean;
 }) {
   const { stats, ventes, enCours, activite } = donnees;
   const prenom = utilisateur.split(" ")[0];
@@ -198,6 +201,7 @@ export function DashboardAdmin({
         <Panneau
           titre="Activité récente"
           description="Dernières opérations journalisées (CDC 14.7)"
+          actions={lienJournal ? <LienAction href="/admin/journal">Tout voir</LienAction> : undefined}
           corps="p-0"
         >
           {activite.length === 0 ? (

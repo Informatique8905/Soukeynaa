@@ -129,6 +129,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
+        // Connexion d'un compte staff : tracée dans le journal (qui,
+        // quand) — la boutique ne trace pas les connexions clients.
+        if (user.role === "admin" || user.role === "vendeur") {
+          await prisma.auditLog
+            .create({
+              data: {
+                auteurId: user.id,
+                auteurNom: user.nom,
+                action: "utilisateur.connexion",
+                entiteType: "User",
+                entiteId: user.id,
+              },
+            })
+            .catch(() => {}); // la journalisation ne bloque jamais la connexion
+        }
+
         return {
           id: String(user.id),
           email: user.email,

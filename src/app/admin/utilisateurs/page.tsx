@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { auth } from "@/auth";
@@ -40,6 +41,16 @@ export default async function PageUtilisateurs() {
       _count: { select: { auditLogs: true } },
     },
   });
+
+  // Dernière action tracée par compte — l'admin voit d'un coup d'œil
+  // qui travaille encore et quand chacun est intervenu pour la dernière fois.
+  const dernieres = await prisma.auditLog.groupBy({
+    by: ["auteurId"],
+    _max: { createdAt: true },
+  });
+  const derniereParAuteur = new Map(
+    dernieres.map((d) => [d.auteurId, d._max.createdAt])
+  );
 
   const actionsDe = (u: (typeof utilisateurs)[number]) => (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -120,7 +131,12 @@ export default async function PageUtilisateurs() {
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-              {u._count.auditLogs} action{u._count.auditLogs > 1 ? "s" : ""} tracée{u._count.auditLogs > 1 ? "s" : ""} · créé le {dateHeureFr(u.createdAt)}
+              <Link href={`/admin/journal?auteur=${u.id}`} className="underline-offset-4 hover:underline">
+                {u._count.auditLogs} action{u._count.auditLogs > 1 ? "s" : ""} tracée{u._count.auditLogs > 1 ? "s" : ""}
+              </Link>
+              {derniereParAuteur.get(u.id) && (
+                <> · dernière le {dateHeureFr(derniereParAuteur.get(u.id)!)}</>
+              )}
             </p>
             <div className="mt-3 flex justify-end border-t border-border pt-3">{actionsDe(u)}</div>
           </CarteListe>
@@ -141,7 +157,7 @@ export default async function PageUtilisateurs() {
                   <th>Email</th>
                   <th>Rôle</th>
                   <th className="num">Actions tracées</th>
-                  <th>Créé le</th>
+                  <th>Dernière activité</th>
                   <th className="text-right">Actions</th>
                 </tr>
               </thead>
@@ -159,9 +175,15 @@ export default async function PageUtilisateurs() {
                     </td>
                     <td className="text-muted-foreground">{u.email}</td>
                     <td>{pastilleRole(u)}</td>
-                    <td className="num tabular-nums">{u._count.auditLogs}</td>
+                    <td className="num tabular-nums">
+                      <Link href={`/admin/journal?auteur=${u.id}`} className="underline-offset-4 hover:underline">
+                        {u._count.auditLogs}
+                      </Link>
+                    </td>
                     <td className="text-xs text-muted-foreground tabular-nums">
-                      {dateHeureFr(u.createdAt)}
+                      {derniereParAuteur.get(u.id)
+                        ? dateHeureFr(derniereParAuteur.get(u.id)!)
+                        : "jamais"}
                     </td>
                     <td>{actionsDe(u)}</td>
                   </tr>

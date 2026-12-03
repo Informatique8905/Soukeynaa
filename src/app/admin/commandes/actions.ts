@@ -88,6 +88,11 @@ export async function changerStatutCommande(
 export async function renvoyerBonCommandeAdmin(id: number) {
   await requireStaff();
   await envoyerBonCommande(id, { manuel: true }).catch(() => {});
+  await logAudit({
+    action: "commande.bon_renvoye",
+    entiteType: "Order",
+    entiteId: id,
+  });
   revalidatePath(`/admin/commandes/${id}`);
 }
 
@@ -129,9 +134,22 @@ export async function enregistrerNoteInterne(id: number, formData: FormData) {
   });
   if (!parsed.success) throw new Error("Note invalide (2000 caractères max)");
   const note = parsed.data.noteInterne;
+  const avant = await prisma.order.findUniqueOrThrow({
+    where: { id },
+    select: { noteInterne: true },
+  });
   await prisma.order.update({
     where: { id },
     data: { noteInterne: note },
+  });
+  await logAudit({
+    action: "commande.note_interne",
+    entiteType: "Order",
+    entiteId: id,
+    // Le contenu n'est pas copié dans le journal : la note est interne,
+    // seule la trace de la modification importe (qui, quand).
+    avant: { note: avant.noteInterne ? "présente" : "vide" },
+    apres: { note: note ? "présente" : "vide" },
   });
   revalidatePath(`/admin/commandes/${id}`);
 }

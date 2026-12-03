@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/db";
 import { dateHeureFr } from "@/lib/format";
+import { libelleAction } from "@/lib/journal";
 import type { OrderStatus } from "@/lib/constants";
 import {
   DashboardAdmin,
@@ -142,7 +143,7 @@ export default async function AdminDashboard() {
     activite: journal.map((e) => ({
       id: e.id,
       auteur: e.auteurNom,
-      action: e.action.replace(/[._]/g, " "),
+      action: libelleAction(e.action),
       entite: `${e.entiteType} n°${e.entiteId}`,
       date: dateHeureFr(e.createdAt),
     })),
@@ -152,6 +153,7 @@ export default async function AdminDashboard() {
     <DashboardAdmin
       donnees={donnees}
       utilisateur={session?.user?.name ?? session?.user?.email ?? "Administrateur"}
+      lienJournal={session?.user?.role === "admin"}
     />
   );
 }
