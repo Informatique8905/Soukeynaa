@@ -1,10 +1,10 @@
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { getPrisma } from "@/lib/db";
 import { EnTetePage, Panneau } from "@/components/admin/ui";
 import { GestionTotp } from "./GestionTotp";
 
 export default async function PageSecurite() {
-  const session = await requireAdmin();
+  const { session } = await requireStaff();
   const user = await getPrisma().user.findUnique({
     where: { id: Number(session.user.id) },
     select: { totpActif: true, codesSecours: true },

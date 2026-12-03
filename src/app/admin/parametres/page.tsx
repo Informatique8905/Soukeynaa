@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin";
 import { getSettings, bannieresDe } from "@/lib/settings";
 import { enregistrerParametres } from "./actions";
 import { BannieresForm } from "@/components/admin/BannieresForm";
@@ -11,6 +12,7 @@ import {
 } from "@/components/admin/ui";
 
 export default async function PageParametres() {
+  await requireAdmin();
   const settings = await getSettings();
 
   return (

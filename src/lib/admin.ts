@@ -2,20 +2,42 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getPrisma } from "@/lib/db";
 
-/** Exige une session admin — sinon redirection connexion (CDC 14.3).
- *  Le rôle est REVÉRIFIÉ en base : le JWT peut rester valide plusieurs
- *  jours après une rétrogradation, il ne fait pas foi seul. */
-export async function requireAdmin() {
+// Rôles et périmètres (CDC 13 — extension vendeur) :
+// - admin   : tout l'espace /admin, y compris paramètres, rapports,
+//             communes, utilisateurs et journal d'activité
+// - vendeur : pilotage (tableau de bord), ventes (commandes, paiements),
+//             catalogue (produits, catégories, promotions) et sa sécurité
+//             personnelle (2FA) — rien d'autre
+export type RoleStaff = "admin" | "vendeur";
+
+/** Exige une session admin OU vendeur — sinon redirection connexion.
+ *  Le rôle et le flag actif sont REVÉRIFIÉS en base : le JWT peut rester
+ *  valide plusieurs jours après une rétrogradation ou une désactivation,
+ *  il ne fait pas foi seul. */
+export async function requireStaff() {
   const session = await auth();
-  if (session?.user?.role !== "admin") {
+  if (
+    !session?.user ||
+    (session.user.role !== "admin" && session.user.role !== "vendeur")
+  ) {
     redirect("/connexion?callbackUrl=/admin");
   }
   const user = await getPrisma().user.findUnique({
     where: { id: Number(session.user.id) },
-    select: { role: true },
+    select: { role: true, actif: true },
   });
-  if (user?.role !== "admin") {
+  if (!user?.actif || (user.role !== "admin" && user.role !== "vendeur")) {
     redirect("/");
+  }
+  return { session, role: user.role as RoleStaff };
+}
+
+/** Exige le rôle admin — sections hors périmètre vendeur (paramètres,
+ *  rapports, communes, utilisateurs, journal). */
+export async function requireAdmin() {
+  const { session, role } = await requireStaff();
+  if (role !== "admin") {
+    redirect("/admin");
   }
   return session;
 }

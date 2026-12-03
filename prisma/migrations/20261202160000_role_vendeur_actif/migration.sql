@@ -1,0 +1,2 @@
+ALTER TYPE "Role" ADD VALUE 'vendeur';
+ALTER TABLE "users" ADD COLUMN "actif" BOOLEAN NOT NULL DEFAULT true;

@@ -1,5 +1,5 @@
 import { ViewTransition } from "react";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { getPrisma } from "@/lib/db";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { NavProgress } from "@/components/motion/NavProgress";
@@ -10,7 +10,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await requireAdmin();
+  const { session, role } = await requireStaff();
   const prisma = getPrisma();
 
   const [alertesPaiements, commandesATraiter] = await Promise.all([
@@ -30,6 +30,7 @@ export default async function AdminLayout({
 
   return (
     <AdminShell
+      role={role}
       utilisateur={utilisateur}
       initiales={initiales || "A"}
       alertesPaiements={alertesPaiements}

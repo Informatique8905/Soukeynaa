@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { signalerChangement } from "@/lib/events";
 
@@ -43,7 +43,7 @@ function lirePromo(formData: FormData) {
 }
 
 export async function creerPromotion(formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const data = lirePromo(formData);
   const promo = await getPrisma().promotion.create({
     data: { ...data, active: true },
@@ -66,7 +66,7 @@ export async function creerPromotion(formData: FormData) {
 }
 
 export async function modifierPromotion(id: number, formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const avant = await prisma.promotion.findUniqueOrThrow({ where: { id } });
   const data = lirePromo(formData);
@@ -101,7 +101,7 @@ export async function modifierPromotion(id: number, formData: FormData) {
 /** Arrête en une fois toutes les promos arrivées à leur fin mais encore
  *  marquées actives — updateMany conditionnel, atomique. */
 export async function arreterTerminees() {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const res = await prisma.promotion.updateMany({
     where: { active: true, fin: { lt: new Date() } },
@@ -124,7 +124,7 @@ export async function arreterTerminees() {
  *  (les prix appliqués sont recalculés à la volée, rien n'est figé sur
  *  les commandes). Renvoie un message d'erreur ou null. */
 export async function supprimerPromotion(id: number): Promise<string | null> {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const promo = await prisma.promotion.findUnique({ where: { id } });
   if (!promo) return "Promotion introuvable";
@@ -148,7 +148,7 @@ export async function supprimerPromotion(id: number): Promise<string | null> {
 }
 
 export async function basculerPromotion(id: number) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const p = await prisma.promotion.findUniqueOrThrow({ where: { id } });
   await prisma.promotion.update({

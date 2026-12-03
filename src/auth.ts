@@ -46,7 +46,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const prisma = getPrisma();
         // select explicite : les colonnes 2FA sont lues par une requête
         // séparée plus bas — le login reste fonctionnel tant que la
-        // migration totp n'a pas encore été déployée sur la base.
+        // migration totp n'a pas encore été déployée sur la base (actif
+        // est lu directement : migrate deploy s'exécute avant le code).
         const user = await prisma.user.findUnique({
           where: { email },
           select: {
@@ -55,11 +56,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             nom: true,
             role: true,
             motDePasseHash: true,
+            actif: true,
             tentativesEchec: true,
             bloqueJusqua: true,
           },
         });
-        if (!user) return null;
+        // Compte désactivé (vendeur parti, etc.) — connexion refusée
+        // même avec le bon mot de passe ; l'historique est conservé.
+        if (!user || !user.actif) return null;
 
         const ok = await bcrypt.compare(motDePasse, user.motDePasseHash);
         if (!ok) {
@@ -144,7 +148,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session({ session, token }) {
       if (token.id) session.user.id = token.id as string;
-      if (token.role) session.user.role = token.role as "client" | "admin";
+      if (token.role) session.user.role = token.role as "client" | "vendeur" | "admin";
       return session;
     },
   },

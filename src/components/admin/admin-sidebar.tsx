@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   Store,
   LogOut,
+  Users,
+  ScrollText,
 } from "lucide-react";
 
 import {
@@ -36,7 +38,12 @@ export const NAV_ADMIN = [
     groupe: "Pilotage",
     liens: [
       { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard },
-      { href: "/admin/rapports", label: "Rapports", icon: BarChart3 },
+      {
+        href: "/admin/rapports",
+        label: "Rapports",
+        icon: BarChart3,
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -57,23 +64,66 @@ export const NAV_ADMIN = [
   {
     groupe: "Configuration",
     liens: [
-      { href: "/admin/communes", label: "Communes & livraison", icon: Truck },
-      { href: "/admin/parametres", label: "Paramètres", icon: Settings },
+      {
+        href: "/admin/communes",
+        label: "Communes & livraison",
+        icon: Truck,
+        adminOnly: true,
+      },
+      {
+        href: "/admin/parametres",
+        label: "Paramètres",
+        icon: Settings,
+        adminOnly: true,
+      },
       { href: "/admin/securite", label: "Sécurité", icon: ShieldCheck },
     ],
   },
+  {
+    groupe: "Administration",
+    adminOnly: true,
+    liens: [
+      { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users, adminOnly: true },
+      { href: "/admin/journal", label: "Journal d'activité", icon: ScrollText, adminOnly: true },
+    ],
+  },
 ];
+
+type LienNav = {
+  href: string;
+  label: string;
+  icon: (typeof NAV_ADMIN)[number]["liens"][number]["icon"];
+  adminOnly?: boolean;
+};
+
+/** Navigation visible selon le rôle — le vendeur ne voit que son
+ *  périmètre (ventes, catalogue, tableau de bord, sa sécurité) ; les
+ *  sections admin-only sont aussi protégées côté serveur. */
+export function navPour(role: string) {
+  return NAV_ADMIN.map((section) => ({
+    ...section,
+    liens: section.liens.filter(
+      (l) => role === "admin" || !(l as LienNav).adminOnly
+    ),
+  })).filter(
+    (section) =>
+      section.liens.length > 0 &&
+      (role === "admin" || !(section as { adminOnly?: boolean }).adminOnly)
+  );
+}
 
 export function estActif(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 }
 
 export function AdminSidebar({
+  role,
   utilisateur,
   initiales,
   alertesPaiements,
   commandesATraiter,
 }: {
+  role: string;
   utilisateur: string;
   initiales: string;
   alertesPaiements: number;
@@ -82,6 +132,7 @@ export function AdminSidebar({
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const fermer = () => setOpenMobile(false);
+  const nav = navPour(role);
 
   return (
     <Sidebar>
@@ -105,7 +156,7 @@ export function AdminSidebar({
       </SidebarHeader>
 
       <SidebarContent className="py-2">
-        {NAV_ADMIN.map((section) => (
+        {nav.map((section) => (
           <SidebarGroup key={section.groupe} className="px-3 py-1">
             <SidebarGroupLabel>{section.groupe}</SidebarGroupLabel>
             <SidebarMenu>
@@ -162,7 +213,7 @@ export function AdminSidebar({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{utilisateur}</p>
             <p className="text-[11px] text-sidebar-foreground/55">
-              Administrateur
+              {role === "admin" ? "Administrateur" : "Vendeur"}
             </p>
           </div>
           <form action={deconnexion}>

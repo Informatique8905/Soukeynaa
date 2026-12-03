@@ -2,7 +2,7 @@
 
 import QRCode from "qrcode";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import {
   genererSecretTotp,
@@ -15,7 +15,7 @@ import {
 type Resultat<T extends object = object> = T | { erreur: string };
 
 async function adminCourant() {
-  const session = await requireAdmin();
+  const { session } = await requireStaff();
   const user = await getPrisma().user.findUnique({
     where: { id: Number(session.user.id) },
     select: {

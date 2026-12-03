@@ -10,17 +10,19 @@ import {
 } from "@/components/ui/sidebar";
 import {
   AdminSidebar,
-  NAV_ADMIN,
+  navPour,
   estActif,
 } from "@/components/admin/admin-sidebar";
 
 export function AdminShell({
+  role,
   utilisateur,
   initiales,
   alertesPaiements,
   commandesATraiter,
   children,
 }: {
+  role: string;
   utilisateur: string;
   initiales: string;
   alertesPaiements: number;
@@ -28,7 +30,7 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const section = NAV_ADMIN.find((s) =>
+  const section = navPour(role).find((s) =>
     s.liens.some((l) => estActif(pathname, l.href)),
   );
   const page = section?.liens.find((l) => estActif(pathname, l.href));
@@ -36,6 +38,7 @@ export function AdminShell({
   return (
     <SidebarProvider className="bg-[#f6f7f5]">
       <AdminSidebar
+        role={role}
         utilisateur={utilisateur}
         initiales={initiales}
         alertesPaiements={alertesPaiements}

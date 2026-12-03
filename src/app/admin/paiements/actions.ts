@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { signalerChangement } from "@/lib/events";
 import { envoyerBonAdmin, envoyerBonCommande } from "@/lib/email";
@@ -15,7 +15,7 @@ export async function resoudrePaiement(
   resolution: "confirme" | "rejete",
   formData: FormData
 ) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const motif = String(formData.get("motif") ?? "").trim();
   if (motif.length < 10) {

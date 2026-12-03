@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 
 // Signature pour upload direct vers Cloudinary (CDC 5.2)
 // Le secret ne quitte jamais le serveur (CDC 14.6)
 export async function POST(req: Request) {
-  await requireAdmin();
+  await requireStaff();
 
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;

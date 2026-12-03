@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
 import { categorieSchema, imageProduitSchema } from "@/lib/validation";
@@ -44,7 +44,7 @@ async function slugUnique(base: string, exclureId?: number) {
 }
 
 export async function creerCategorie(formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const parsed = categorieSchema.safeParse({
     nom: formData.get("nom"),
@@ -91,7 +91,7 @@ export async function creerCategorie(formData: FormData) {
 /** Crée d'un coup les catégories types manquantes, réparties par public
  *  (CDC 4.1) — catalogue prêt à l'emploi dès le premier produit. */
 export async function creerSuggestions() {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const existants = new Set(
     (await prisma.category.findMany({ select: { nom: true } })).map((c) =>
@@ -125,7 +125,7 @@ export async function creerSuggestions() {
 }
 
 export async function modifierCategorie(id: number, formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const avant = await prisma.category.findUniqueOrThrow({
     where: { id },
@@ -181,7 +181,7 @@ export async function modifierCategorie(id: number, formData: FormData) {
 /** Change le public d'une catégorie racine — ses sous-catégories
  *  suivent dans la même transaction (règle d'héritage du public). */
 export async function changerPublicCategorie(id: number, univers: string) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   if (!["enfants", "hommes", "femmes", "accessoires"].includes(univers))
     throw new Error("Public invalide");
@@ -212,7 +212,7 @@ export async function changerPublicCategorie(id: number, univers: string) {
 /** Monte/descend la catégorie dans son groupe (même parent, même public) —
  *  l'ordre pilote l'affichage boutique (accueil, navigation). */
 export async function deplacerCategorie(id: number, sens: "haut" | "bas") {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const cat = await prisma.category.findUniqueOrThrow({ where: { id } });
   const freres = await prisma.category.findMany({
@@ -235,7 +235,7 @@ export async function deplacerCategorie(id: number, sens: "haut" | "bas") {
 /** Suppression autorisée uniquement si la catégorie est vide — les
  *  produits et sous-catégories rattachés doivent être déplacés avant. */
 export async function supprimerCategorie(id: number) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const cat = await prisma.category.findUniqueOrThrow({
     where: { id },
@@ -258,7 +258,7 @@ export async function supprimerCategorie(id: number) {
 /** Photo illustrant la catégorie sur l'accueil (CDC 4.6) — null la
  *  retire. Validée côté serveur, l'objet vient du composant d'upload. */
 export async function definirPhotoCategorie(id: number, image: unknown) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const parsed = imageProduitSchema.nullable().parse(image ?? null);
   await prisma.category.update({
@@ -275,7 +275,7 @@ export async function definirPhotoCategorie(id: number, image: unknown) {
 }
 
 export async function basculerCategorie(id: number) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const cat = await prisma.category.findUniqueOrThrow({ where: { id } });
   await prisma.category.update({

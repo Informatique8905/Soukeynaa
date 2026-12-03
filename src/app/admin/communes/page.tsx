@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin";
 import { getPrisma } from "@/lib/db";
 import { modifierCommune, creerCommune } from "./actions";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/components/admin/ui";
 
 export default async function PageCommunes() {
+  await requireAdmin();
   const prisma = getPrisma();
   const communes = await prisma.commune.findMany({
     orderBy: { ordre: "asc" },

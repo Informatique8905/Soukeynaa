@@ -15,6 +15,7 @@ datasource db {
 
 enum Role {
   client
+  vendeur
   admin
 }
 
@@ -115,6 +116,8 @@ model User {
   telephone       String?
   motDePasseHash  String
   role            Role      @default(client)
+  // Compte désactivé (ex. vendeur parti) — connexion refusée, historique conservé
+  actif           Boolean   @default(true)
   // Adresses enregistrées : [{ communeId, detail }] (CDC 8.5)
   adresses        Json      @default("[]")
   // Blocage temporaire après échecs de connexion (CDC 14.2)

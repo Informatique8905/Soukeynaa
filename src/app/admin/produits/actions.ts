@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { slugify } from "@/lib/format";
 import { signalerChangement } from "@/lib/events";
@@ -95,7 +95,7 @@ async function verifierCategories(univers: string, ids: number[]) {
 }
 
 export async function creerProduit(formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const { data, images, variantes } = lireFormulaire(formData);
   await verifierCategories(data.univers, [
@@ -146,7 +146,7 @@ export async function creerProduit(formData: FormData) {
 }
 
 export async function modifierProduit(id: number, formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const avant = await prisma.product.findUniqueOrThrow({
     where: { id },
@@ -272,7 +272,7 @@ export async function modifierProduit(id: number, formData: FormData) {
  *  mais la FK protège l'historique), un produit commandé doit être
  *  désactivé, pas supprimé. Renvoie un message d'erreur ou null. */
 export async function supprimerProduit(id: number): Promise<string | null> {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const produit = await prisma.product.findUnique({
     where: { id },
@@ -305,7 +305,7 @@ export async function changerStatutProduit(
   id: number,
   statut: "publie" | "brouillon" | "desactive"
 ) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const avant = await prisma.product.findUniqueOrThrow({ where: { id } });
   await prisma.product.update({ where: { id }, data: { statut } });

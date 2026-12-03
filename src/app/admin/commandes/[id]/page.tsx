@@ -9,6 +9,7 @@ import {
 } from "../actions";
 import type { StatutCommande as StatutCmd } from "@/generated/prisma/enums";
 import { DelaiLivraisonForm } from "@/components/admin/DelaiLivraisonForm";
+import { HistoriqueEntite } from "@/components/admin/HistoriqueEntite";
 import {
   Alerte,
   EnTetePage,
@@ -328,6 +329,15 @@ export default async function DetailCommande({
           </ul>
         )}
       </Panneau>
+
+      <HistoriqueEntite
+        entiteType="Order"
+        entiteId={commande.id}
+        inclure={{
+          entiteType: "Payment",
+          entiteIds: commande.paiements.map((p) => p.id),
+        }}
+      />
     </div>
   );
 }

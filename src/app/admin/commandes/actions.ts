@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/db";
-import { requireAdmin } from "@/lib/admin";
+import { requireStaff } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { restituerStockCommande } from "@/lib/stock";
 import { signalerChangement } from "@/lib/events";
@@ -33,7 +33,7 @@ export async function changerStatutCommande(
   id: number,
   nouveau: StatutCommande
 ) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
 
   const result = await prisma.$transaction(async (tx) => {
@@ -86,7 +86,7 @@ export async function changerStatutCommande(
 // repart toujours, même si le premier envoi a réussi mais n'a pas été
 // reçu : spam, adresse corrigée, etc.)
 export async function renvoyerBonCommandeAdmin(id: number) {
-  await requireAdmin();
+  await requireStaff();
   await envoyerBonCommande(id, { manuel: true }).catch(() => {});
   revalidatePath(`/admin/commandes/${id}`);
 }
@@ -95,7 +95,7 @@ export async function definirDelaiLivraison(
   id: number,
   delai: string
 ): Promise<{ ok: boolean; erreur?: string; notifie?: boolean }> {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const valeur = String(delai ?? "").trim();
   if (valeur.length < 2 || valeur.length > 200) {
@@ -122,7 +122,7 @@ export async function definirDelaiLivraison(
 }
 
 export async function enregistrerNoteInterne(id: number, formData: FormData) {
-  await requireAdmin();
+  await requireStaff();
   const prisma = getPrisma();
   const parsed = noteInterneSchema.safeParse({
     noteInterne: formData.get("noteInterne"),

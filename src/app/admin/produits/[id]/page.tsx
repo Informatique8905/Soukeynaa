@@ -4,6 +4,7 @@ import { getPrisma } from "@/lib/db";
 import { ProduitForm, type ProduitInitial } from "@/components/admin/ProduitForm";
 import { modifierProduit } from "../actions";
 import { EnTetePage, StatutProduit, lien } from "@/components/admin/ui";
+import { HistoriqueEntite } from "@/components/admin/HistoriqueEntite";
 
 interface ImageJson {
   publicId: string;
@@ -80,6 +81,7 @@ export default async function ModifierProduit({
         initial={initial}
         action={modifierProduit.bind(null, produit.id)}
       />
+      <HistoriqueEntite entiteType="Product" entiteId={produit.id} />
     </div>
   );
 }
