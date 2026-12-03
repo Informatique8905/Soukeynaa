@@ -89,23 +89,11 @@ export default async function Accueil() {
     ...nouveautesBrutes.filter((p) => idsEnOffre.has(p.id)),
   ].slice(0, 4);
 
-  // Cartes catégories : photo dédiée en priorité, sinon image du dernier
-  // produit ou d'un produit d'une sous-catégorie (catégories déjà
-  // filtrées : photo ou produit publié quelque part dans la branche)
+  // Catégories de l'accueil — noms seuls, pour les exemples qui
+  // tournent dans le placeholder de la recherche.
   const cartesCategories = categories
     .filter((cat) => !/jouet/i.test(`${cat.slug} ${cat.nom}`))
-    .map((cat) => ({
-      slug: cat.slug,
-      nom: cat.nom,
-      image:
-        (cat.image as ImageJson | null)?.url ??
-        (cat.produits[0]?.images as ImageJson[] | undefined)?.[0]?.url ??
-        cat.enfants
-          .flatMap((e) => e.produits)
-          .map((p) => (p.images as ImageJson[] | undefined)?.[0]?.url)
-          .find(Boolean) ??
-        null,
-    }));
+    .map((cat) => ({ slug: cat.slug, nom: cat.nom }));
 
   // Réduction max affichée sur la bannière
   const maxReduc = cartesPromos.reduce(
@@ -202,8 +190,8 @@ export default async function Accueil() {
         </CarrouselBannieres>
       )}
 
-      {/* Entrées par public en boutons texte, puis retour des catégories
-          illustrées de l'ancienne interface — sans icônes décoratives */}
+      {/* Entrées par public en boutons texte — pas de tuiles illustrées
+          (choix d'interface épurée) */}
       <nav aria-label="Explorer par public ou catégorie" className="mt-6">
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:flex-wrap md:overflow-visible">
           {ENTREES_PUBLICS.map((entree, index) => (
@@ -218,39 +206,6 @@ export default async function Accueil() {
             </Link>
           ))}
         </div>
-        {cartesCategories.length > 0 && (
-          <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:flex-wrap md:overflow-visible">
-            {cartesCategories.map((cat, index) => (
-              <Link
-                key={cat.slug}
-                href={`/categorie/${cat.slug}`}
-                transitionTypes={["nav-forward"]}
-                style={{ animationDelay: `${(index + ENTREES_PUBLICS.length) * 35}ms` }}
-                className="press group flex w-[4.8rem] shrink-0 snap-start flex-col items-center gap-2 motion-safe:animate-entree"
-              >
-                <span className="grid size-[4.35rem] place-items-center overflow-hidden rounded-[1.45rem] bg-white p-1.5 shadow-[0_12px_28px_-22px_rgb(23_21_18/0.5)] ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:ring-vert/30">
-                  {cat.image ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={cloud(cat.image, 240) ?? cat.image}
-                      alt={cat.nom}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full rounded-[1rem] object-cover transition duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <span className="grid size-11 place-items-center rounded-[1rem] bg-vert-clair text-lg font-extrabold text-vert">
-                      {cat.nom.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                </span>
-                <span className="line-clamp-2 min-h-8 max-w-full text-center text-[11px] font-bold leading-tight text-noir">
-                  {cat.nom}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
       </nav>
 
       {/* Offres du moment */}
