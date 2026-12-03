@@ -120,6 +120,33 @@ export async function arreterTerminees() {
   signalerChangement({ catalogue: true });
 }
 
+/** Suppression définitive d'une promotion — aucune FK ne la référence
+ *  (les prix appliqués sont recalculés à la volée, rien n'est figé sur
+ *  les commandes). Renvoie un message d'erreur ou null. */
+export async function supprimerPromotion(id: number): Promise<string | null> {
+  await requireAdmin();
+  const prisma = getPrisma();
+  const promo = await prisma.promotion.findUnique({ where: { id } });
+  if (!promo) return "Promotion introuvable";
+  await prisma.promotion.delete({ where: { id } });
+  await logAudit({
+    action: "promotion.supprimee",
+    entiteType: "Promotion",
+    entiteId: id,
+    avant: {
+      nom: promo.nom,
+      type: promo.type,
+      valeur: promo.valeur,
+      debut: promo.debut,
+      fin: promo.fin,
+    },
+  });
+  revalidatePath("/admin/promotions");
+  updateTag("catalogue");
+  signalerChangement({ catalogue: true });
+  return null;
+}
+
 export async function basculerPromotion(id: number) {
   await requireAdmin();
   const prisma = getPrisma();

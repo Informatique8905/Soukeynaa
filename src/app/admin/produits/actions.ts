@@ -267,6 +267,40 @@ export async function modifierProduit(id: number, formData: FormData) {
   redirect("/admin/produits");
 }
 
+/** Suppression définitive — réservée aux produits jamais commandés :
+ *  order_lines.produitId est en Restrict (les lignes copient nom/prix
+ *  mais la FK protège l'historique), un produit commandé doit être
+ *  désactivé, pas supprimé. Renvoie un message d'erreur ou null. */
+export async function supprimerProduit(id: number): Promise<string | null> {
+  await requireAdmin();
+  const prisma = getPrisma();
+  const produit = await prisma.product.findUnique({
+    where: { id },
+    include: { _count: { select: { lignesCommande: true } } },
+  });
+  if (!produit) return "Produit introuvable";
+  if (produit._count.lignesCommande > 0)
+    return `Impossible : « ${produit.nom} » figure dans ${produit._count.lignesCommande} commande${produit._count.lignesCommande > 1 ? "s" : ""} — désactivez-le à la place.`;
+
+  // Paniers (cart_items n'a pas de cascade) puis variantes, puis produit —
+  // le tout atomique : pas de produit à moitié supprimé.
+  await prisma.$transaction(async (tx) => {
+    await tx.cartItem.deleteMany({ where: { produitId: id } });
+    await tx.productVariant.deleteMany({ where: { produitId: id } });
+    await tx.product.delete({ where: { id } });
+  });
+  await logAudit({
+    action: "produit.supprime",
+    entiteType: "Product",
+    entiteId: id,
+    avant: { nom: produit.nom, prix: produit.prix, statut: produit.statut },
+  });
+  revalidatePath("/admin/produits");
+  updateTag("catalogue");
+  signalerChangement({ catalogue: true });
+  return null;
+}
+
 export async function changerStatutProduit(
   id: number,
   statut: "publie" | "brouillon" | "desactive"

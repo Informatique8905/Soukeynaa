@@ -3,7 +3,8 @@ import { Fragment } from "react";
 import { Plus } from "lucide-react";
 import { getPrisma } from "@/lib/db";
 import { fcfa } from "@/lib/format";
-import { changerStatutProduit } from "./actions";
+import { changerStatutProduit, supprimerProduit } from "./actions";
+import { BoutonSupprimer } from "@/components/admin/BoutonSupprimer";
 import {
   CarteListe,
   EnTetePage,
@@ -31,6 +32,7 @@ export default async function PageProduits({
     include: {
       categorie: { select: { nom: true } },
       variantes: { select: { stock: true } },
+      _count: { select: { lignesCommande: true } },
     },
   });
 
@@ -64,7 +66,12 @@ export default async function PageProduits({
   const aDeuxGroupes =
     iPremierSansRupture > 0 && produits.length > iPremierSansRupture;
 
-  const actions = (p: { id: number; statut: string }) => (
+  const actions = (p: {
+    id: number;
+    nom: string;
+    statut: string;
+    _count: { lignesCommande: number };
+  }) => (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
       {p.statut !== "publie" && (
         <form action={changerStatutProduit.bind(null, p.id, "publie")}>
@@ -78,9 +85,15 @@ export default async function PageProduits({
       )}
       {p.statut !== "desactive" && (
         <form action={changerStatutProduit.bind(null, p.id, "desactive")}>
-          <button className={bouton("danger", "sm")}>Désactiver</button>
+          <button className={bouton("secondaire", "sm")}>Désactiver</button>
         </form>
       )}
+      <BoutonSupprimer
+        nom={p.nom}
+        action={supprimerProduit.bind(null, p.id)}
+        disabled={p._count.lignesCommande > 0}
+        titreDesactive={`« ${p.nom} » figure dans ${p._count.lignesCommande} commande(s) — désactivez-le à la place`}
+      />
     </div>
   );
 

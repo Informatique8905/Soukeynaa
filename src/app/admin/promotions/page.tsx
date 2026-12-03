@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { getPrisma } from "@/lib/db";
 import { dateHeureFr, dureeTexte } from "@/lib/format";
-import { arreterTerminees, basculerPromotion } from "./actions";
+import { arreterTerminees, basculerPromotion, supprimerPromotion } from "./actions";
+import { BoutonSupprimer } from "@/components/admin/BoutonSupprimer";
 import { FormPromotion } from "./FormPromotion";
 import {
   CarteListe,
@@ -156,6 +157,7 @@ export default async function PagePromotions({
           {p.active ? "Arrêter" : "Réactiver"}
         </button>
       </form>
+      <BoutonSupprimer nom={p.nom} action={supprimerPromotion.bind(null, p.id)} />
     </div>
   );
 
