@@ -333,6 +333,39 @@ function lienCommande(c: { id: number; reference: string }): string {
   )}&jeton=${jetonCommande(c.id)}`;
 }
 
+/** Alerte immédiate au propriétaire quand un VENDEUR effectue une
+ *  action sensible (suppression, validation de paiement, annulation,
+ *  gestion des comptes). Les propres actions de l'admin ne déclenchent
+ *  pas d'alerte — il est déjà au courant de ce qu'il fait.
+ *  Envoyée sur l'adresse boutique, sans déduplication : chaque action
+ *  est unique par nature. */
+export async function alerterActionSensibleVendeur(v: {
+  auteurNom: string;
+  actionLibelle: string;
+  detail: string;
+  lien: string | null;
+}): Promise<void> {
+  const site = (process.env.AUTH_URL ?? "").replace(/\/+$/, "");
+  const quand = dateHeureFr(new Date());
+  await envoyerEmail(
+    BOUTIQUE.email,
+    `[SOUKEYNA] Action sensible — ${v.actionLibelle} par ${v.auteurNom}`,
+    `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;background:#f6f4ef;padding:24px 12px">
+      <div style="background:#ffffff;border:1px solid #eee;border-radius:16px;padding:18px 22px">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#b45309">ACTION SENSIBLE</div>
+        <p style="font-size:15px;color:#1a1a1a;margin:10px 0 4px">
+          <strong>${esc(v.auteurNom)}</strong> (vendeur) a effectué :<br/>
+          <strong>${esc(v.actionLibelle)}</strong>
+        </p>
+        ${v.detail ? `<p style="font-size:13px;color:#777;margin:4px 0">${esc(v.detail)}</p>` : ""}
+        <p style="font-size:12px;color:#999;margin:10px 0 0">${quand}</p>
+        ${v.lien ? `<p style="margin:14px 0 0"><a href="${site}${v.lien}" style="display:inline-block;background:#1e7b4f;color:#ffffff;padding:10px 20px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px">Voir dans l'admin</a></p>` : ""}
+      </div>
+      <p style="text-align:center;font-size:11px;color:#999;margin-top:12px">Le détail complet est dans Administration → Journal d'activité.</p>
+    </div>`
+  ).catch(() => {});
+}
+
 export async function envoyerBonCommande(
   commandeId: number,
   opts?: { manuel?: boolean }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getPrisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { dateHeureFr } from "@/lib/format";
+import { dateHeureFr, dureeTexte } from "@/lib/format";
 import { libelleAction, lienEntite, resumeChangement } from "@/lib/journal";
 import {
   EnTetePage,
@@ -42,7 +42,7 @@ export default async function PageJournal({
     }),
     prisma.user.findMany({
       where: { auditLogs: { some: {} } },
-      select: { id: true, nom: true },
+      select: { id: true, nom: true, role: true },
       orderBy: { nom: "asc" },
     }),
     prisma.auditLog.findMany({
@@ -60,6 +60,20 @@ export default async function PageJournal({
     const s = q.toString();
     return s ? `/admin/journal?${s}` : "/admin/journal";
   };
+
+  const roleParAuteur = new Map(auteurs.map((a) => [a.id, a.role]));
+  const maintenant = Date.now();
+  const ilYA = (d: Date) => {
+    const ms = maintenant - d.getTime();
+    if (ms < 60_000) return "à l'instant";
+    return `il y a ${dureeTexte(ms)}`;
+  };
+  // Actions à risque surlignées dans le journal — suppressions, rejets,
+  // validations manuelles de paiement, annulations, gestion des comptes.
+  const estSensible = (action: string) =>
+    /supprime|rejete|desactive|valide_manuellement|\.role|mdp_reinitialise/.test(
+      action
+    );
 
   const tonEntite: Record<string, "vert" | "bleu" | "rouge" | "gris"> = {
     Order: "vert",
@@ -142,13 +156,32 @@ export default async function PageJournal({
                 {entrees.map((e) => {
                   const href = lienEntite(e.entiteType, e.entiteId);
                   const resume = resumeChangement(e.avant, e.apres);
+                  const role = roleParAuteur.get(e.auteurId);
+                  const sensible = estSensible(e.action);
                   return (
-                    <tr key={e.id}>
+                    <tr key={e.id} className={sensible ? "bg-destructive/5" : undefined}>
                       <td className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                         {dateHeureFr(e.createdAt)}
+                        <span className="block font-semibold text-foreground/70">{ilYA(e.createdAt)}</span>
                       </td>
-                      <td className="font-medium">{e.auteurNom}</td>
-                      <td>{libelleAction(e.action)}</td>
+                      <td className="font-medium">
+                        {e.auteurNom}
+                        {role && (
+                          <span className="ml-1.5 align-middle">
+                            <Pastille ton={role === "admin" ? "bleu" : "vert"}>
+                              {role === "admin" ? "Admin" : "Vendeur"}
+                            </Pastille>
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {libelleAction(e.action)}
+                        {sensible && (
+                          <span className="ml-1.5 align-middle">
+                            <Pastille ton="rouge">Sensible</Pastille>
+                          </span>
+                        )}
+                      </td>
                       <td className="max-w-xs truncate text-xs text-muted-foreground" title={resume}>
                         {resume || "—"}
                         {e.motif && (
