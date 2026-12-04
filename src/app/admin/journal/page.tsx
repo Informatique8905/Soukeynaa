@@ -62,7 +62,7 @@ export default async function PageJournal({
   };
 
   const roleParAuteur = new Map(auteurs.map((a) => [a.id, a.role]));
-  const maintenant = Date.now();
+  const maintenant = new Date().getTime();
   const ilYA = (d: Date) => {
     const ms = maintenant - d.getTime();
     if (ms < 60_000) return "à l'instant";

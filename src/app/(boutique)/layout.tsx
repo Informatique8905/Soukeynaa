@@ -10,6 +10,7 @@ import { NavProgress } from "@/components/motion/NavProgress";
 import { RetourHaut } from "@/components/boutique/RetourHaut";
 import { LienFavoris } from "@/components/boutique/LienFavoris";
 import { BadgePanier } from "@/components/boutique/BadgePanier";
+import { BarrePanierFlottante } from "@/components/boutique/BarrePanierFlottante";
 import { EnTete } from "@/components/boutique/EnTete";
 import { TikTokIcon } from "@/components/boutique/TikTokIcon";
 import { AutoRefresh } from "@/components/AutoRefresh";
@@ -139,6 +140,7 @@ export default async function BoutiqueLayout({
 
       <div className="flex-1 pb-[100px] md:pb-0">{children}</div>
 
+      <BarrePanierFlottante count={panierCount} />
       <div className="print:hidden"><NavBas cartCount={panierCount} /></div>
       <RetourHaut />
 
