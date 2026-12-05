@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/pdfkit": "^0.13.9",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
