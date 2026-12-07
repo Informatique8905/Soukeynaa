@@ -128,7 +128,7 @@ export default async function Accueil() {
           <h1 className="mt-0.5 font-sans text-[1.75rem] font-extrabold leading-tight tracking-tight text-noir sm:text-4xl">
             {prenom ?? (
               <>
-                Chez <span className="text-bordeaux">SOUKEYNA</span>
+                Chez <span className="text-bordeaux">SOUKEYNA GROUPE</span>
               </>
             )}
           </h1>

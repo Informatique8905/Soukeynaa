@@ -128,7 +128,7 @@ export async function appliquerTransition(
 // Auth : X-API-KEY (secret `jeko_…` = JEKO_API_SECRET) + X-API-KEY-ID
 // (UUID = JEKO_API_KEY). Montant en centimes (FCFA × 100, multiple de 100).
 // `redirect` → l'API renvoie `redirectUrl`, page hébergée où le client
-// choisit lui-même Wave/OM/MTN/Moov/carte.
+// choisit lui-même Wave/OM.
 export interface ReponseInitiation {
   ok: boolean;
   url?: string;
@@ -140,7 +140,7 @@ export async function initierPaiementJeko(params: {
   paiement: Payment;
   email: string;
   telephone: string;
-  moyen: string; // wave | orange | mtn | moov | djamo — requis par l'API
+  moyen: string; // wave | orange — requis par l'API
 }): Promise<ReponseInitiation> {
   const base = process.env.JEKO_API_BASE_URL;
   const apiKey = process.env.JEKO_API_SECRET;
@@ -323,9 +323,6 @@ async function urlSessionJeko(paiement: Payment): Promise<string | null> {
 const MOYENS_JEKO: Record<string, MoyenPaiement> = {
   wave: "wave",
   orange: "orange_money",
-  mtn: "mtn_momo",
-  moov: "moov_money",
-  djamo: "carte",
 };
 
 export type ResultatTentative =

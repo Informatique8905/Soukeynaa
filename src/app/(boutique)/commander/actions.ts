@@ -253,7 +253,7 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
   }
 
   // Paiement en ligne : initiation immédiate — le client part directement
-  // sur la page du moyen choisi (Wave, OM, MTN…), sans écran intermédiaire.
+  // sur la page du moyen choisi (Wave, OM), sans écran intermédiaire.
   const tentative = await initierTentative({
     commandeId: commandeCree.id,
     moyenJeko: moyenPaiement ?? "wave",

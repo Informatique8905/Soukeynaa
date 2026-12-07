@@ -9,9 +9,6 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 const MOYENS = [
   { v: "wave", label: "Wave", logo: "/paiements/wave.png", couleur: "#1dc4f2" },
   { v: "orange", label: "Orange Money", logo: "/paiements/orange.png", couleur: "#ff7900" },
-  { v: "mtn", label: "MTN MoMo", logo: "/paiements/mtn.png", couleur: "#ffcb05" },
-  { v: "moov", label: "Moov Money", logo: "/paiements/moov.png", couleur: "#005eb8" },
-  { v: "djamo", label: "Djamo", logo: "/paiements/djamo.png", couleur: "#6e3aff" },
 ];
 
 export function BoutonPayer({
@@ -71,7 +68,7 @@ export function BoutonPayer({
             role="radio"
             aria-checked={moyen === m.v}
             onClick={() => setMoyen(m.v)}
-            className={`press flex w-[calc(33.333%-4px)] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-bold transition ${
+            className={`press flex w-[calc(50%-4px)] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-[11px] font-bold transition ${
               moyen === m.v
                 ? "border-vert bg-vert text-white shadow-md shadow-vert/25"
                 : "border-black/10 bg-blanc-casse text-noir hover:border-vert/50"

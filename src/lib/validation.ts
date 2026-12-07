@@ -26,7 +26,7 @@ export const checkoutSchema = z.object({
   }),
   modePaiement: z.enum(["en_ligne", "livraison"]).default("en_ligne"),
   // Opérateur choisi au checkout — repris sur la page de paiement Jèko
-  moyenPaiement: z.enum(["wave", "orange", "mtn", "moov", "djamo"]).optional(),
+  moyenPaiement: z.enum(["wave", "orange"]).optional(),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 

@@ -451,7 +451,7 @@ export async function envoyerBonAdmin(commandeId: number) {
   const telWa = tel.startsWith("225") ? tel : `225${tel}`;
 
   // Moyen de paiement dans le récap : l'admin sait d'emblée où vérifier
-  // l'argent (Wave, MTN…) sans ouvrir la fiche commande.
+  // l'argent (Wave, Orange Money…) sans ouvrir la fiche commande.
   const dernierPaiement = c.paiements[0];
   const moyenLabel = dernierPaiement?.moyen
     ? PAYMENT_METHOD_LABELS[dernierPaiement.moyen]

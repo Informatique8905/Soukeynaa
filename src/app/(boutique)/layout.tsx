@@ -19,7 +19,7 @@ import { BOUTIQUE , coordonnees} from "@/lib/constants";
 const AVANTAGES = [
   "Livraison dans tout Abidjan",
   "Paiement à la livraison",
-  "Paiement Wave, Orange Money, MTN ou Moov",
+  "Paiement Wave ou Orange Money",
   "Paiement en ligne sécurisé",
   "Retours & échanges faciles",
 ];
@@ -35,9 +35,6 @@ const LIENS_INFOS = [
 const LOGOS_PAIEMENT = [
   { src: "/paiements/wave.png", alt: "Wave" },
   { src: "/paiements/orange.png", alt: "Orange Money" },
-  { src: "/paiements/mtn.png", alt: "MTN Mobile Money" },
-  { src: "/paiements/moov.png", alt: "Moov Money" },
-  { src: "/paiements/djamo.png", alt: "Djamo / Carte" },
 ];
 
 export default async function BoutiqueLayout({
@@ -214,7 +211,7 @@ export default async function BoutiqueLayout({
             <div className="pb-3 opacity-80">
               <p>
                 Abidjan et environs, tarif fixe selon la commune. Paiement en
-                ligne sécurisé via Jèko (Wave, Orange Money, MTN, Moov, carte)
+                ligne sécurisé via Jèko (Wave ou Orange Money)
                 ou à la livraison.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -312,7 +309,7 @@ export default async function BoutiqueLayout({
             <p className="font-semibold">Livraison & paiement</p>
             <p className="mt-2 opacity-70">
               Abidjan et environs, tarif fixe selon la commune. Paiement en
-              ligne sécurisé via Jèko (Wave, Orange Money, MTN, Moov, carte)
+              ligne sécurisé via Jèko (Wave ou Orange Money)
               ou à la livraison.
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">

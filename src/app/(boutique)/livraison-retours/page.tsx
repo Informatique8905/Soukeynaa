@@ -48,8 +48,8 @@ export default async function LivraisonRetoursPage() {
 
       <SectionLegale titre="Paiement">
         <p>
-          Payez en ligne de façon sécurisée (Wave, Orange Money, MTN Mobile
-          Money, Moov Money, carte bancaire) ou directement à la livraison.
+          Payez en ligne de façon sécurisée (Wave ou Orange Money) ou
+          directement à la livraison.
         </p>
       </SectionLegale>
 

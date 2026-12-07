@@ -38,8 +38,8 @@ export default async function CgvPage() {
 
       <SectionLegale titre="Paiement">
         <p>
-          Paiement en ligne sécurisé via Jèko (Wave, Orange Money, MTN Mobile
-          Money, Moov Money, carte bancaire) ou paiement à la livraison. La
+          Paiement en ligne sécurisé via Jèko (Wave ou Orange Money) ou
+          paiement à la livraison. La
           commande payée en ligne est confirmée après validation du paiement
           par l’agrégateur.
         </p>

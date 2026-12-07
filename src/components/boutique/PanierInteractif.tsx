@@ -172,7 +172,7 @@ export function PanierInteractif({ lignes }: { lignes: LignePanier[] }) {
             Paiement à la livraison possible
           </li>
           <li className="flex items-center gap-2">
-            Ou en ligne : Wave, Orange Money, MTN, Moov, carte
+            Ou en ligne : Wave, Orange Money
           </li>
           <li className="flex items-center gap-2">
             Livraison dans toutes les communes d&apos;Abidjan
