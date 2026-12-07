@@ -15,7 +15,7 @@ const SPLASH_CSS = `
 0%,100%{transform:translateY(0)}
 50%{transform:translateY(-8px)}
 }
-.skl-loader-in{animation:skl-fade .45s ease .55s both}
+.skl-loader-in{animation:skl-fade .35s ease .15s both}
 @keyframes skl-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 `;
 
@@ -33,8 +33,8 @@ export function Splash() {
       return () => clearTimeout(t);
     }
     sessionStorage.setItem("skl-splash", "1");
-    const fonduTimer = setTimeout(() => setFondu(true), 750);
-    const finTimer = setTimeout(() => setVisible(false), 1200);
+    const fonduTimer = setTimeout(() => setFondu(true), 500);
+    const finTimer = setTimeout(() => setVisible(false), 850);
     return () => {
       clearTimeout(fonduTimer);
       clearTimeout(finTimer);

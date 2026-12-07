@@ -52,7 +52,7 @@ export function EnTete({ children }: { children: React.ReactNode }) {
 
   return (
     <header
-      className={`hdr-scroll sticky top-0 z-40 border-b border-black/5 bg-white/95 backdrop-blur-md transition-transform duration-300 ease-out will-change-transform print:hidden ${
+      className={`hdr-scroll sticky top-0 z-40 border-b border-black/5 bg-white/[.97] transition-transform duration-300 ease-out will-change-transform print:hidden ${
         cache ? "-translate-y-full" : ""
       }`}
     >

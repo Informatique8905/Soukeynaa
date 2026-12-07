@@ -379,9 +379,13 @@ label {
 }
 
 /* Fondu de navigation (template.tsx) — opacité seule : une transform sur
-   un ancêtre casserait les éléments fixed/épinglés (carrousel produit) */
-.page-fade {
-  animation: page-fade 0.45s ease-out both;
+   un ancêtre casserait les éléments fixed/épinglés (carrousel produit).
+   Repli uniquement : là où les View Transitions existent, elles assurent
+   déjà le fondu — l'empiler retardait l'apparition du contenu. */
+@supports not (view-transition-name: none) {
+  .page-fade {
+    animation: page-fade 0.25s ease-out both;
+  }
 }
 @keyframes page-fade {
   from {
@@ -399,7 +403,7 @@ label {
   @keyframes hdr-compact {
     to {
       box-shadow: 0 10px 30px -18px rgb(23 21 18 / 0.35);
-      background-color: rgb(255 255 255 / 0.82);
+      background-color: rgb(255 255 255 / 0.97);
     }
   }
 }
@@ -457,7 +461,6 @@ label {
       animation: zoom-scroll linear both;
       animation-timeline: view();
       animation-range: entry 0% exit 100%;
-      will-change: transform;
     }
   }
 }

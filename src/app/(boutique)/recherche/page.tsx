@@ -156,7 +156,7 @@ export default async function RecherchePage({
 
       {/* Raccourcis : barre sticky — collée sous l'en-tête, elle remonte
           en haut quand l'en-tête se masque au scroll (.pilules-sticky) */}
-      <div className="pilules-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-blanc-casse/95 px-4 py-2 backdrop-blur">
+      <div className="pilules-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-blanc-casse/[.97] px-4 py-2">
         <PuceTri tri={tri ?? ""} />
         <Link
           href={(() => {

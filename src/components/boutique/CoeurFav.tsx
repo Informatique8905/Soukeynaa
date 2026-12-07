@@ -54,7 +54,7 @@ export function CoeurFav({ produitId }: { produitId: number }) {
             : l.filter((x) => x !== produitId)
         );
       }}
-      className={`press absolute right-2 top-2 z-10 grid size-9 place-items-center rounded-full bg-white/95 shadow-md backdrop-blur transition ${
+      className={`press absolute right-2 top-2 z-10 grid size-9 place-items-center rounded-full bg-white/95 shadow-md transition ${
         actif ? "text-red-500" : "text-noir/70 hover:text-red-500"
       }`}
     >

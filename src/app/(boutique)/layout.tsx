@@ -62,7 +62,7 @@ export default async function BoutiqueLayout({
       <NavProgress />
       {/* Temps réel : produits/stock/promos poussés par SSE → la page se
           recharge dès qu'une donnée boutique change (<1 s) */}
-      <AutoRefresh scope="catalogue" />
+      <AutoRefresh scope="catalogue" ms={20_000} />
       {/* Barre d'annonce défilante tout en haut (bordeaux, contraste) :
           disparaît au scroll — l'en-tête collant prend le relais */}
       <div

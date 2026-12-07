@@ -235,7 +235,7 @@ export function CheckoutForm({
   return (
     <form onSubmit={soumettre} className="flex flex-col gap-5">
       {/* Progression vivante */}
-      <div className="sticky top-[68px] z-10 -mx-1 rounded-2xl bg-white/90 px-1 py-2 backdrop-blur md:static md:bg-transparent">
+      <div className="sticky top-[68px] z-10 -mx-1 rounded-2xl bg-white/[.97] px-1 py-2 md:static md:bg-transparent">
         <div className="flex items-center justify-between text-[11px] font-semibold text-gris-fonce">
           <span>
             {progression < 1 ? "Encore quelques infos…" : "Tout est prêt !"}

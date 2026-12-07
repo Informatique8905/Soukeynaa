@@ -78,7 +78,7 @@ export default async function CategoriePage({
         <BarreRecherche compact />
       </EnteteListe>
 
-      <div className="pilules-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-blanc-casse/95 px-4 py-2 backdrop-blur">
+      <div className="pilules-sticky no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto bg-blanc-casse/[.97] px-4 py-2">
           <PuceTri tri={tri ?? ""} />
           {enfants.map((c) => (
             <Link
