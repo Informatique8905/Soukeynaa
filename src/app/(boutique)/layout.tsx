@@ -111,12 +111,13 @@ export default async function BoutiqueLayout({
                 Connexion
               </Link>
             )}
-            {session?.user?.role === "admin" && (
+            {(session?.user?.role === "admin" ||
+              session?.user?.role === "vendeur") && (
               <Link
                 href="/admin"
                 className="hidden rounded-full border border-vert px-3 py-1.5 text-xs font-semibold text-vert md:inline"
               >
-                Admin
+                {session.user.role === "admin" ? "Admin" : "Vendeur"}
               </Link>
             )}
             <LienFavoris />

@@ -82,6 +82,21 @@ export default async function PageCompte() {
         </form>
       </div>
 
+      {/* Accès administration pour le staff (admin, vendeur) */}
+      {(session.user.role === "admin" || session.user.role === "vendeur") && (
+        <Link
+          href="/admin"
+          className="press mt-4 flex items-center justify-between rounded-2xl bg-noir px-5 py-4 text-sm font-bold text-white shadow-lg shadow-noir/20"
+        >
+          <span>
+            {session.user.role === "admin"
+              ? "Espace administrateur"
+              : "Espace vendeur — ventes & catalogue"}
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+
       {/* Profil / adresses / mot de passe (CDC 8.5) */}
       <CompteForms
         nom={user?.nom ?? nom}
