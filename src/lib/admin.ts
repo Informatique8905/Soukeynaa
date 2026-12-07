@@ -16,16 +16,16 @@ export type RoleStaff = "admin" | "vendeur";
  *  il ne fait pas foi seul. */
 export async function requireStaff() {
   const session = await auth();
-  if (
-    !session?.user ||
-    (session.user.role !== "admin" && session.user.role !== "vendeur")
-  ) {
+  if (!session?.user) {
     redirect("/connexion?callbackUrl=/admin");
   }
   const user = await getPrisma().user.findUnique({
     where: { id: Number(session.user.id) },
     select: { role: true, actif: true },
   });
+  // Connecté mais hors staff (client, rôle rétrogradé ou compte désactivé) :
+  // retour boutique plutôt que la page de connexion — renvoyer un utilisateur
+  // déjà connecté vers /connexion créait une boucle connexion → /admin.
   if (!user?.actif || (user.role !== "admin" && user.role !== "vendeur")) {
     redirect("/");
   }

@@ -35,7 +35,7 @@ export default async function PageCompte() {
   const [user, communes] = await Promise.all([
     prisma.user.findUnique({
       where: { id: Number(session.user.id) },
-      select: { nom: true, telephone: true, adresses: true },
+      select: { nom: true, telephone: true, adresses: true, role: true, actif: true },
     }),
     prisma.commune.findMany({
       where: { active: true },
@@ -82,14 +82,15 @@ export default async function PageCompte() {
         </form>
       </div>
 
-      {/* Accès administration pour le staff (admin, vendeur) */}
-      {(session.user.role === "admin" || session.user.role === "vendeur") && (
+      {/* Accès administration pour le staff (admin, vendeur) — rôle lu en
+          base : une promotion est visible sans attendre le prochain JWT */}
+      {user?.actif && (user.role === "admin" || user.role === "vendeur") && (
         <Link
           href="/admin"
           className="press mt-4 flex items-center justify-between rounded-2xl bg-noir px-5 py-4 text-sm font-bold text-white shadow-lg shadow-noir/20"
         >
           <span>
-            {session.user.role === "admin"
+            {user.role === "admin"
               ? "Espace administrateur"
               : "Espace vendeur — ventes & catalogue"}
           </span>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronDown, ShoppingCart } from "lucide-react";
 import { auth } from "@/auth";
+import { getPrisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { getCart } from "@/lib/cart";
 import { NavBas } from "@/components/boutique/NavBas";
@@ -47,6 +48,18 @@ export default async function BoutiqueLayout({
     getCart(),
     getSettings(),
   ]);
+  // Rôle staff lu en base (le JWT peut être périmé après une promotion) :
+  // le lien « Admin »/« Vendeur » reflète le rôle réel immédiatement.
+  const staff = session?.user
+    ? await getPrisma().user.findUnique({
+        where: { id: Number(session.user.id) },
+        select: { role: true, actif: true },
+      })
+    : null;
+  const roleStaff =
+    staff?.actif && (staff.role === "admin" || staff.role === "vendeur")
+      ? staff.role
+      : null;
   // Badge : simple somme des quantités, sans enrichir chaque ligne
   const panierCount =
     cart?.items.reduce((s, i) => s + i.quantite, 0) ?? 0;
@@ -111,13 +124,12 @@ export default async function BoutiqueLayout({
                 Connexion
               </Link>
             )}
-            {(session?.user?.role === "admin" ||
-              session?.user?.role === "vendeur") && (
+            {roleStaff && (
               <Link
                 href="/admin"
                 className="hidden rounded-full border border-vert px-3 py-1.5 text-xs font-semibold text-vert md:inline"
               >
-                {session.user.role === "admin" ? "Admin" : "Vendeur"}
+                {roleStaff === "admin" ? "Admin" : "Vendeur"}
               </Link>
             )}
             <LienFavoris />
