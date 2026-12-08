@@ -13,7 +13,9 @@ export default auth((req) => {
       url.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(url);
     }
-    if (role !== "admin") {
+    // Staff = admin OU vendeur (le layout admin revérifie rôle et flag
+    // actif en base — le JWT n'est ici qu'un premier filtre).
+    if (role !== "admin" && role !== "vendeur") {
       return NextResponse.redirect(new URL("/", req.url));
     }
   }
