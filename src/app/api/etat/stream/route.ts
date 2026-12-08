@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/db";
+import { sessionStaffFraiche } from "@/lib/admin";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 import { autorise, ipClient } from "@/lib/ratelimit";
 import { bus, EVT, type Changement } from "@/lib/events";
@@ -28,7 +29,11 @@ export async function GET(req: Request) {
 
   if (scope === "admin") {
     const session = await auth();
-    if (session?.user?.role !== "admin") {
+    const staff =
+      session?.user?.role === "admin" || session?.user?.role === "vendeur";
+    // Connexion récente exigée, comme requireStaff — un vieux JWT
+    // (7 j) ne doit pas suffire à ouvrir le flux d'administration.
+    if (!staff || !sessionStaffFraiche(session)) {
       return new Response("Non autorisé", { status: 403 });
     }
     concerne = async () => true;

@@ -68,6 +68,15 @@ function FormulaireConnexion() {
           Connectez-vous pour suivre vos commandes
         </p>
 
+        {params.get("session") === "expiree" && (
+          <p
+            role="status"
+            className="page-in mt-4 rounded-xl bg-dore/15 p-3 text-center text-sm font-medium text-noir"
+          >
+            Votre session d&apos;administration a expiré — reconnectez-vous.
+          </p>
+        )}
+
         <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
           {etapeTotp ? (
             <>

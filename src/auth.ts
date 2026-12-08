@@ -159,12 +159,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id;
         token.role = user.role;
+        // Horodatage de la connexion : l'accès staff exige une
+        // authentification récente (requireStaff) même si le JWT n'a pas
+        // encore atteint sa propre expiration.
+        token.connexionLe = Date.now();
       }
       return token;
     },
     session({ session, token }) {
       if (token.id) session.user.id = token.id as string;
       if (token.role) session.user.role = token.role as "client" | "vendeur" | "admin";
+      if (token.connexionLe) session.connexionLe = token.connexionLe as number;
       return session;
     },
   },

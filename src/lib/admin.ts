@@ -10,6 +10,25 @@ import { getPrisma } from "@/lib/db";
 //             personnelle (2FA) — rien d'autre
 export type RoleStaff = "admin" | "vendeur";
 
+/** Ancienneté maximale de la connexion pour l'espace staff (8 h — une
+ *  journée de travail). Le JWT reste valide 7 j pour la boutique, mais un
+ *  cookie ancien ne doit jamais suffire à rouvrir l'administration sans
+ *  ressaisir le mot de passe — coller l'URL /admin sur une autre machine
+ *  ou y revenir le lendemain exige une nouvelle connexion. */
+const SESSION_STAFF_MS = 8 * 60 * 60 * 1000;
+
+/** Session utilisable pour l'espace staff : connexion de moins de 8 h.
+ *  requireStaff redirige vers la connexion ; les sondes API répondent
+ *  403 avec le même critère — un vieux JWT ne suffit jamais. */
+export function sessionStaffFraiche(session: {
+  connexionLe?: number;
+} | null): boolean {
+  return (
+    !!session?.connexionLe &&
+    Date.now() - session.connexionLe <= SESSION_STAFF_MS
+  );
+}
+
 /** Exige une session admin OU vendeur — sinon redirection connexion.
  *  Le rôle et le flag actif sont REVÉRIFIÉS en base : le JWT peut rester
  *  valide plusieurs jours après une rétrogradation ou une désactivation,
@@ -28,6 +47,11 @@ export async function requireStaff() {
   // déjà connecté vers /connexion créait une boucle connexion → /admin.
   if (!user?.actif || (user.role !== "admin" && user.role !== "vendeur")) {
     redirect("/");
+  }
+  // Session trop ancienne pour le staff : le JWT persiste côté boutique,
+  // mais l'administration exige une authentification récente.
+  if (!sessionStaffFraiche(session)) {
+    redirect("/connexion?callbackUrl=/admin&session=expiree");
   }
   return { session, role: user.role as RoleStaff };
 }

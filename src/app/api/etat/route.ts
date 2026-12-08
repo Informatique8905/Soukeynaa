@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/db";
+import { sessionStaffFraiche } from "@/lib/admin";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 import { autorise, ipClient } from "@/lib/ratelimit";
 
@@ -27,7 +28,11 @@ export async function GET(req: Request) {
 
   if (scope === "admin") {
     const session = await auth();
-    if (session?.user?.role !== "admin") {
+    const staff =
+      session?.user?.role === "admin" || session?.user?.role === "vendeur";
+    // Connexion récente exigée, comme requireStaff — un vieux JWT
+    // (7 j) ne doit pas suffire à lire les compteurs d'administration.
+    if (!staff || !sessionStaffFraiche(session)) {
       return NextResponse.json({ erreur: "Non autorisé" }, { status: 403 });
     }
     const [ord, pay, aVerifier, aTraiter] = await Promise.all([
