@@ -72,13 +72,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (user.bloqueJusqua && user.bloqueJusqua > new Date()) {
             return null;
           }
-          const tentatives = user.tentativesEchec + 1;
+          // Incrément atomique : deux échecs concurrents comptent pour
+          // deux — un lire-puis-écrire laisserait des tentatives passer
+          // sous le compteur.
           await prisma.user.update({
             where: { id: user.id },
             data: {
-              tentativesEchec: tentatives,
+              tentativesEchec: { increment: 1 },
               bloqueJusqua:
-                tentatives >= MAX_TENTATIVES
+                user.tentativesEchec + 1 >= MAX_TENTATIVES
                   ? new Date(Date.now() + BLOCAGE_MINUTES * 60_000)
                   : null,
             },

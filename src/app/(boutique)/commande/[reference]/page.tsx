@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getPrisma } from "@/lib/db";
+import { autorise, ipClient } from "@/lib/ratelimit";
 import { auth } from "@/auth";
 import { verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
 import { reconcilierTentative } from "@/lib/paiement";
@@ -45,30 +46,6 @@ export default async function CommandePage({
   });
   if (!commande) notFound();
 
-  // Jèko n'envoie PAS de webhook pour les paiements échoués (CDC 10.11) :
-  // sans vérification en temps réel, une tentative restée « en_attente »
-  // bloquerait le bouton de paiement jusqu'au passage du cron.
-  let resolue = false;
-  for (const p of commande.paiements) {
-    if (
-      p.statut === "en_attente" &&
-      (await reconcilierTentative(p, commande.statut)) !== "en_attente"
-    ) {
-      resolue = true;
-    }
-  }
-  if (resolue) {
-    commande = await prisma.order.findUniqueOrThrow({
-      where: { id: commande.id },
-      include: {
-        lignes: true,
-        paiements: {
-          where: { statut: { in: ["en_attente", "a_verifier"] } },
-        },
-      },
-    });
-  }
-
   // Coordonnées visibles uniquement pour le vrai propriétaire (session,
   // cookie SIGNÉ posé à la commande) ou l'admin — la référence est
   // séquentielle et sinon énumérable (CDC 14.5).
@@ -79,6 +56,53 @@ export default async function CommandePage({
     (session?.user?.id !== undefined &&
       commande.clientUserId === Number(session.user.id)) ||
     session?.user?.role === "admin";
+
+  if (!proprietaire) {
+    // Anti-énumération : les références sont séquentielles — même masquée,
+    // une commande non possédée révèle son existence, un prénom, une
+    // commune et un statut. Les consultations anonymes sont bornées…
+    const ip = ipClient(await headers());
+    if (!autorise(`suivi-cmd:${ip}`, 20, 3600_000)) {
+      return (
+        <main className="mx-auto max-w-md px-4 py-20 text-center">
+          <h1 className="text-xl font-extrabold text-noir">
+            Trop de consultations
+          </h1>
+          <p className="mt-2 text-sm text-gris-fonce">
+            Réessayez dans un moment — le lien de suivi complet est dans
+            l&apos;email de confirmation de commande.
+          </p>
+        </main>
+      );
+    }
+  } else {
+    // …et la réconciliation Jèko (coûteuse, temps réel) ne sert que le
+    // propriétaire : un anonyme énumérant les références ne doit ni
+    // déclencher d'appels API ni voir l'état de paiement en direct.
+    // Jèko n'envoie PAS de webhook pour les paiements échoués (CDC 10.11) :
+    // sans vérification en temps réel, une tentative restée « en_attente »
+    // bloquerait le bouton de paiement jusqu'au passage du cron.
+    let resolue = false;
+    for (const p of commande.paiements) {
+      if (
+        p.statut === "en_attente" &&
+        (await reconcilierTentative(p, commande.statut)) !== "en_attente"
+      ) {
+        resolue = true;
+      }
+    }
+    if (resolue) {
+      commande = await prisma.order.findUniqueOrThrow({
+        where: { id: commande.id },
+        include: {
+          lignes: true,
+          paiements: {
+            where: { statut: { in: ["en_attente", "a_verifier"] } },
+          },
+        },
+      });
+    }
+  }
 
   const nomAffiche = proprietaire
     ? commande.clientNom

@@ -32,9 +32,12 @@ export async function demanderReinitialisation(
   const prisma = getPrisma();
   const user = await prisma.user.findUnique({
     where: { email: parsed.data.email },
-    select: { id: true, nom: true, email: true, actif: true },
+    select: { id: true, nom: true, email: true, actif: true, role: true },
   });
-  if (!user || !user.actif) return { ok: true };
+  // Clients uniquement : les comptes staff sont réinitialisés par
+  // l'admin (flux dédié tracé dans le journal) — le self-service public
+  // ne doit pas devenir un chemin vers un compte privilégié.
+  if (!user || !user.actif || user.role !== "client") return { ok: true };
 
   // Borne par compte : des IPs tournantes ne doivent pas pouvoir noyer
   // la boîte d'un utilisateur de liens.

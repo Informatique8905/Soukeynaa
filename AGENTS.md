@@ -15,7 +15,7 @@ Spécification de référence : `Cahier_des_charges_ecommerce_v1.2.md` à la rac
 
 ### Stack
 - Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
-- Tailwind CSS 4, Framer Motion
+- Tailwind CSS 4, GSAP (composants d'animation dans `src/components/motion`)
 - **PostgreSQL via Prisma ORM 7** (`src/lib/db.ts` → `getPrisma()`, adaptateur `@prisma/adapter-pg`)
 - Auth.js (`next-auth`), Zod, Cloudinary, Resend/Brevo, bcryptjs
 - Paiement : Jèko Checkout (clés dans `.env`, jamais côté client)
