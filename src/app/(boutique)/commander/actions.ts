@@ -14,6 +14,7 @@ import { signalerChangement } from "@/lib/events";
 import { updateTag } from "next/cache";
 import { autorise, ipClient } from "@/lib/ratelimit";
 import { signerIdsCommandes, verifierIdsCommandes, COOKIE_COMMANDES } from "@/lib/ownership";
+import { Prisma } from "@/generated/prisma/client";
 
 // Erreur métier : seul ce type de message est renvoyé au client — toute
 // autre exception (Prisma, réseau…) devient un message générique et est
@@ -41,7 +42,8 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
   if (!parsed.success) {
     return { erreur: "Informations de commande invalides" };
   }
-  const { client, livraison, modePaiement, moyenPaiement } = parsed.data;
+  const { client, livraison, modePaiement, moyenPaiement, cleIdempotence } =
+    parsed.data;
   const aLaLivraison = modePaiement === "livraison";
 
   const prisma = getPrisma();
@@ -60,9 +62,22 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
     return { erreur: "Commune de livraison indisponible" };
   }
 
-  let commandeCree: { reference: string; id: number };
+  // Idempotence : une double-soumission (retry réseau, second onglet,
+  // double-clic malgré le bouton désactivé) doit retrouver la commande
+  // existante — jamais créer un doublon payé deux fois. Ce findUnique
+  // couvre le cas courant ; la contrainte unique rattrape la course
+  // entre deux soumissions vraiment simultanées (P2002 plus bas).
+  let commandeCree: { reference: string; id: number } | null = null;
+  if (cleIdempotence) {
+    commandeCree = await prisma.order.findUnique({
+      where: { cleIdempotence },
+      select: { id: true, reference: true },
+    });
+  }
+
   try {
-    commandeCree = await prisma.$transaction(async (tx) => {
+    if (!commandeCree) {
+      commandeCree = await prisma.$transaction(async (tx) => {
       // 1. Prix recalculés serveur + stock réservé par décrément conditionnel
       let sousTotal = 0;
       const lignes: {
@@ -133,6 +148,7 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
       const cree = await tx.order.create({
         data: {
           reference: ref,
+          cleIdempotence,
           clientUserId: userId,
           clientNom: client.nom,
           clientTelephone: client.telephone,
@@ -196,16 +212,37 @@ export async function creerCommande(input: unknown): Promise<CheckoutResult> {
       }
       return { reference: ref, id: cree.id };
     });
-  } catch (e) {
-    if (!(e instanceof ErreurMetier)) {
-      console.error("[commande] échec création", e);
     }
-    return {
-      erreur:
-        e instanceof ErreurMetier
-          ? e.message
-          : "Erreur lors de la commande",
-    };
+  } catch (e) {
+    // Double-soumission concurrente : l'autre transaction a gagné et la
+    // nôtre est annulée (stock, compteur, lignes) — on reprend sa
+    // commande et le flux continue normalement.
+    if (
+      cleIdempotence &&
+      e instanceof Prisma.PrismaClientKnownRequestError &&
+      e.code === "P2002" &&
+      String(e.meta?.target ?? "").includes("cleIdempotence")
+    ) {
+      commandeCree = await prisma.order.findUnique({
+        where: { cleIdempotence },
+        select: { id: true, reference: true },
+      });
+    }
+    if (!commandeCree) {
+      if (!(e instanceof ErreurMetier)) {
+        console.error("[commande] échec création", e);
+      }
+      return {
+        erreur:
+          e instanceof ErreurMetier
+            ? e.message
+            : "Erreur lors de la commande",
+      };
+    }
+  }
+  if (!commandeCree) {
+    // Garde-fou de typage : le findUnique du catch renseigne la clé.
+    return { erreur: "Erreur lors de la commande" };
   }
 
   const reference = commandeCree.reference;

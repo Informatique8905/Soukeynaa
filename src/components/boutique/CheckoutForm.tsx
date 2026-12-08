@@ -138,6 +138,10 @@ export function CheckoutForm({
     adresse: defauts.adresse.trim().length >= 5,
   });
   const [pending, start] = useTransition();
+  // Clé d'idempotence stable pendant toute la vie du formulaire : un
+  // double-clic, un retry réseau ou un second onglet ne crée qu'une
+  // seule commande (contrainte unique côté serveur).
+  const [cleCommande] = useState(() => crypto.randomUUID());
 
   const floute = (k: string) => () => setTouche((t) => ({ ...t, [k]: true }));
   const valide = {
@@ -216,6 +220,7 @@ export function CheckoutForm({
           livraison: { communeId: Number(communeId), adresse },
           modePaiement: mode,
           moyenPaiement: mode === "en_ligne" ? moyen : undefined,
+          cleIdempotence: cleCommande,
         });
         if ("erreur" in res) {
           setErreur(res.erreur);

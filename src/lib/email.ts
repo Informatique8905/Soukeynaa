@@ -366,6 +366,29 @@ export async function alerterActionSensibleVendeur(v: {
   ).catch(() => {});
 }
 
+/** Lien « mot de passe oublié » : jeton à usage unique valable 30 min.
+ *  Pas de Notification/cleDedup — chaque demande est unique ; le spam est
+ *  borné par le rate-limit de l'endpoint de demande. */
+export async function envoyerLienReinitialisation(params: {
+  email: string;
+  nom: string;
+  url: string;
+}): Promise<{ ok: boolean; erreur?: string }> {
+  return envoyerEmail(
+    params.email,
+    "Réinitialisation de votre mot de passe",
+    cadreMail(
+      `Bonjour <strong>${esc(params.nom)}</strong>,<br/>
+       Vous avez demandé à réinitialiser votre mot de passe.<br/>
+       Si vous n'êtes pas à l'origine de cette demande, ignorez cet email :
+       votre mot de passe restera inchangé.`,
+      `<p style="font-size:13px;color:#777;padding:0 6px">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br/><span style="word-break:break-all;color:#1e7b4f">${esc(params.url)}</span></p>`,
+      { url: params.url, label: "Choisir un nouveau mot de passe" },
+      "Pour votre sécurité, ce lien expire après 30 minutes et ne peut être utilisé qu'une seule fois."
+    )
+  );
+}
+
 export async function envoyerBonCommande(
   commandeId: number,
   opts?: { manuel?: boolean }

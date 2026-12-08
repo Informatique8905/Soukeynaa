@@ -135,6 +135,7 @@ model User {
   commandes Order[]
   auditLogs AuditLog[]
   cart      Cart?
+  resetTokens PasswordResetToken[]
 
   @@index([role])
   @@map("users")
@@ -266,6 +267,22 @@ model CartItem {
   @@map("cart_items")
 }
 
+// Jeton « mot de passe oublié » : seul le haché SHA-256 est stocké — une
+// fuite de la table ne donne aucun jeton utilisable. Usage unique
+// (utiliseLe) et durée de vie courte (expireLe).
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  utiliseLe DateTime?
+  expireLe  DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
 // ===== Références atomiques (décision D7) =====
 
 model Counter {
@@ -280,6 +297,9 @@ model Counter {
 model Order {
   id                 Int            @id @default(autoincrement())
   reference          String         @unique // SOU-AAAA-NNNNNN
+  // Clé d'idempotence du checkout : une double-soumission (retry réseau,
+  // deux onglets) retrouve la commande existante — P2002 = déjà créée.
+  cleIdempotence     String?        @unique
   // Copie figée du client (CDC 9.5)
   clientUserId       Int?
   client             User?          @relation(fields: [clientUserId], references: [id])

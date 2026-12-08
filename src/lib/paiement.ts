@@ -111,7 +111,14 @@ export async function appliquerTransition(
     }
     await tx.order.update({
       where: { id: paiement.commandeId },
-      data: { statutPaiement: statutFinal },
+      data: {
+        statutPaiement: statutFinal,
+        // Stock libéré = commande close : la laisser « en_attente_paiement »
+        // permettrait une retentative sur un panier non réservé (survente).
+        // « annulee » la sort aussi du filtre du cron liberer-reservations —
+        // pas de double restitution.
+        ...(statutFinal === "expire" ? { statut: "annulee" as const } : {}),
+      },
     });
   }
   await journaliser(tx, paiement.id, "transition", `→ ${statutFinal}`);
@@ -199,7 +206,13 @@ export async function initierPaiementJeko(params: {
 // Indispensable : Jèko n'envoie PAS de webhook pour les paiements échoués.
 export async function statutJekoReel(
   paymentRequestId: string
-): Promise<"pending" | "success" | "error" | null> {
+): Promise<{
+  statut: "pending" | "success" | "error";
+  // Montant payé en centimes si la réponse le porte — comparé au montant
+  // attendu comme au webhook (CDC 10.8), sinon un succès divergent
+  // confirmerait une commande au mauvais prix.
+  montantCentimes: number | null;
+} | null> {
   const base = process.env.JEKO_API_BASE_URL;
   const apiKey = process.env.JEKO_API_SECRET;
   const keyId = process.env.JEKO_API_KEY;
@@ -215,9 +228,17 @@ export async function statutJekoReel(
     if (!res.ok) return null;
     const data = await res.json().catch(() => ({}));
     const statut = data?.status;
-    return statut === "success" || statut === "error" || statut === "pending"
-      ? statut
-      : null;
+    if (statut !== "success" && statut !== "error" && statut !== "pending") {
+      return null;
+    }
+    // La forme exacte du montant n'est pas documentée : on teste les
+    // variantes plausibles (payload webhook, champ plat, centimes).
+    const brut =
+      data?.amount?.amount ?? data?.amountCents ?? data?.amount;
+    return {
+      statut,
+      montantCentimes: typeof brut === "number" ? brut : null,
+    };
   } catch {
     return null;
   }
@@ -254,13 +275,22 @@ export async function reconcilierTentative(
     return paiement.statut;
   }
   const reel = await statutJekoReel(paiement.transactionJeko);
-  if (reel !== "success" && reel !== "error") return paiement.statut;
+  if (!reel || (reel.statut !== "success" && reel.statut !== "error")) {
+    return paiement.statut;
+  }
+
+  // Même contrôle qu'au webhook (CDC 10.8) : un succès à montant
+  // divergent part en revue admin au lieu de confirmer la commande.
+  const montantKo =
+    reel.statut === "success" &&
+    reel.montantCentimes != null &&
+    reel.montantCentimes !== paiement.montant * 100;
 
   // Succès alors que la commande n'est plus payable → revue admin (CDC 10.12)
   const cible: StatutPaiement =
-    reel === "error"
+    reel.statut === "error"
       ? "echoue"
-      : commandeStatut !== "en_attente_paiement"
+      : montantKo || commandeStatut !== "en_attente_paiement"
         ? "a_verifier"
         : "confirme";
 
@@ -269,8 +299,16 @@ export async function reconcilierTentative(
       tx,
       paiement.id,
       "reconciliation",
-      `Statut réel : ${reel} → ${cible}`
+      `Statut réel : ${reel.statut} → ${cible}`
     );
+    if (montantKo) {
+      await journaliser(
+        tx,
+        paiement.id,
+        "anomalie",
+        `Montant divergent : reçu ${reel.montantCentimes} centimes, attendu ${paiement.montant * 100}`
+      );
+    }
     return appliquerTransition(tx, paiement, cible);
   });
 
@@ -289,7 +327,11 @@ export async function reconcilierTentative(
     alerterAdmin(
       "alerte_admin_anomalie",
       `Paiement à vérifier ${paiement.referenceCommande}`,
-      `<p>Paiement confirmé par l'agrégateur alors que la commande <strong>${paiement.referenceCommande}</strong> n'est plus payable. Revue admin requise (CDC 10.12).</p>`,
+      `<p>Paiement confirmé par l'agrégateur pour la commande <strong>${paiement.referenceCommande}</strong> : ${
+        montantKo
+          ? `montant divergent (reçu ${reel.montantCentimes} centimes, attendu ${paiement.montant * 100} — CDC 10.8)`
+          : "commande n'est plus payable (CDC 10.12)"
+      }. Revue admin requise.</p>`,
       paiement.commandeId
     ).catch(() => {});
   }

@@ -27,6 +27,9 @@ export const checkoutSchema = z.object({
   modePaiement: z.enum(["en_ligne", "livraison"]).default("en_ligne"),
   // Opérateur choisi au checkout — repris sur la page de paiement Jèko
   moyenPaiement: z.enum(["wave", "orange"]).optional(),
+  // Clé d'idempotence générée par le formulaire : une double-soumission
+  // retrouve la commande déjà créée au lieu d'en dupliquer une.
+  cleIdempotence: z.string().uuid().optional(),
 });
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 
@@ -189,4 +192,15 @@ export const adresseSchema = z.object({
 export const changementMotDePasseSchema = z.object({
   actuel: z.string().min(1),
   nouveau: z.string().min(8).max(100),
+});
+
+// ===== Mot de passe oublié (lien email à usage unique)
+export const demandeResetSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+});
+
+export const resetMotDePasseSchema = z.object({
+  // Jeton hexadécimal de 64 caractères (32 octets aléatoires)
+  jeton: z.string().trim().min(20).max(200),
+  motDePasse: z.string().min(8).max(100),
 });

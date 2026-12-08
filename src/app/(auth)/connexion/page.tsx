@@ -124,6 +124,14 @@ function FormulaireConnexion() {
                 }}
                 placeholder="Mot de passe"
               />
+              <div className="text-right">
+                <Link
+                  href="/mot-de-passe-oublie"
+                  className="text-xs font-medium text-gris-fonce underline-offset-4 transition hover:text-vert hover:underline"
+                >
+                  Mot de passe oublié ?
+                </Link>
+              </div>
             </>
           )}
           {erreur && (

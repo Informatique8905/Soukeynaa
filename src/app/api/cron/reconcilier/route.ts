@@ -44,13 +44,21 @@ export async function GET(req: Request) {
   const resolus: string[] = [];
   const signales: string[] = [];
   for (const p of enAttente) {
-    const statut = await statutJekoReel(p.transactionJeko!);
+    const reel = await statutJekoReel(p.transactionJeko!);
 
-    if (statut === "success" || statut === "error") {
-      const cible = statut === "success" ? ("confirme" as const) : ("echoue" as const);
+    if (reel && (reel.statut === "success" || reel.statut === "error")) {
+      // Même contrôle qu'au webhook (CDC 10.8) : un succès à montant
+      // divergent part en revue admin au lieu de confirmer la commande.
+      const montantKo =
+        reel.statut === "success" &&
+        reel.montantCentimes != null &&
+        reel.montantCentimes !== p.montant * 100;
+      const cible =
+        reel.statut === "success" ? ("confirme" as const) : ("echoue" as const);
       // Succès alors que la commande n'est plus payable → revue admin
       const final =
-        cible === "confirme" && p.commande.statut !== "en_attente_paiement"
+        cible === "confirme" &&
+        (p.commande.statut !== "en_attente_paiement" || montantKo)
           ? ("a_verifier" as const)
           : cible;
       const appliquee = await prisma.$transaction(async (tx) => {
@@ -58,8 +66,16 @@ export async function GET(req: Request) {
           tx,
           p.id,
           "reconciliation",
-          `Statut réel : ${statut} → ${final}`
+          `Statut réel : ${reel.statut} → ${final}`
         );
+        if (montantKo) {
+          await journaliser(
+            tx,
+            p.id,
+            "anomalie",
+            `Montant divergent : reçu ${reel.montantCentimes} centimes, attendu ${p.montant * 100}`
+          );
+        }
         return appliquerTransition(tx, p, final);
       });
       if (appliquee) {
